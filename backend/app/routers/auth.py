@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models import User
 from app.schemas.user import UserCreate, UserRead, Token
 from app.security import hash_password, create_access_token, verify_password
+from app.services.categories import build_default_categories
 
 from app.dependencies import get_current_user
 
@@ -25,6 +26,8 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 
     user = User(email=data.email, password_hash=hash_password(data.password))
     db.add(user)
+    db.flush()
+    db.add_all(build_default_categories(user.id))
     db.commit()
     db.refresh(user)
     return user
