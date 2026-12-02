@@ -8,6 +8,8 @@ from app.models import User
 from app.schemas.user import UserCreate, UserRead, Token
 from app.security import hash_password, create_access_token, verify_password
 
+from app.dependencies import get_current_user
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
@@ -37,3 +39,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         )
 
     return Token(access_token=create_access_token(user.id))
+
+@router.get("/me", response_model=UserRead)
+def me(current_user: User = Depends(get_current_user)):
+    return current_user

@@ -67,3 +67,31 @@ def test_login_unknown_email(client):
     )
 
     assert response.status_code == 401
+
+def test_me_with_valid_token(client):
+    client.post(
+        "/auth/register",
+        json={"email": "lucas@example.com", "password": "segredo123"},
+    )
+    login = client.post(
+        "/auth/login",
+        data={"username": "lucas@example.com", "password": "segredo123"},
+    )
+    token = login.json()["access_token"]
+
+    response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200
+    assert response.json()["email"] == "lucas@example.com"
+
+
+def test_me_without_token(client):
+    response = client.get("/auth/me")
+
+    assert response.status_code == 401
+
+
+def test_me_with_invalid_token(client):
+    response = client.get("/auth/me", headers={"Authorization": "Bearer lixo"})
+
+    assert response.status_code == 401
