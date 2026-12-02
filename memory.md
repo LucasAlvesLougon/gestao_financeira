@@ -1,0 +1,60 @@
+# Memória do Projeto — Gestão Financeira Pessoal
+
+Este documento é incremental e serve como diário de bordo para registrar o progresso, decisões arquiteturais (ADRs), marcos concluídos e próximos passos.
+
+---
+
+## 1. Status Geral do Projeto
+* **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
+* **Estado:** Planejamento e Especificação Técnica
+* **Última Atualização:** 2026-09-03
+
+---
+
+## 2. Backlog de Tarefas
+
+### A Fazer (Sprint Atual / Próximos Passos)
+- [ ] Definição da stack tecnológica (Frontend com biblioteca de gráficos, Backend, Banco de dados)
+- [ ] Modelagem do banco de dados (tabelas `users`, `accounts`, `categories`, `transactions`, `recurring_rules`)
+- [ ] Implementação de autenticação segura e isolamento de tenant por `user_id`
+- [ ] Criação dos endpoints CRUD de transações, contas e categorias
+- [ ] Implementação de agregadores de balanço mensal e saldo acumulado
+- [ ] Criação do componente de lançamento rápido de transações (Fast-Input UX)
+- [ ] Construção do dashboard com gráficos de despesas por categoria e evolução mensal
+- [ ] Módulo de exportação de extrato para CSV
+- [ ] Testes unitários para regras financeiras e cálculos de saldo
+- [ ] Deploy da aplicação em ambiente de produção
+
+### Em Andamento
+- [ ] Estruturação inicial da documentação e padrões de projeto
+
+### Concluído
+- [x] Criação da estratégia e documentação base (`AGENT.md`, `context.md`, `memory.md`)
+
+---
+
+## 3. Registro de Decisões Técnicas (ADRs Simples)
+
+### [ADR-001] Armazenamento de Valores Monetários em Centavos (Inteiro)
+* **Data:** 2026-09-03
+* **Contexto:** Tipos `FLOAT` ou `DOUBLE` em bancos e linguagens sofrem com arredondamentos imprecisos de ponto flutuante (ex: `0.1 + 0.2 = 0.30000000000000004`).
+* **Decisão:** Armazenar todos os valores monetários no banco como inteiros representando centavos (ex: R$ 10,50 = `1050`) ou usando tipo de precisão fixa (`DECIMAL(12,2)`).
+* **Consequência:** Precisão matemática exata em somas, balanços e cálculos agregados.
+
+### [ADR-002] Stack do Backend e Método de Desenvolvimento
+* **Data:** 2026-12-01
+* **Decisão:** Python + FastAPI, SQLAlchemy 2.x + Alembic, SQLite no início (PostgreSQL no deploy), Pydantic v2, pytest + httpx, JWT + hash de senha.
+* **Método:** O usuário digita todo o código do backend para aprender; o agente explica, mostra código de referência no chat e revisa, sem escrever nos arquivos do backend.
+* **Consequência:** Desenvolvimento mais lento, mas com aprendizado ativo. Uma feature branch por etapa.
+
+---
+
+## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-09-03] — Definição de Governança
+* Estruturados os arquivos base, regras de Git Flow e mapeamento de escopo do MVP.
+
+---
+
+## 5. Problemas Conhecidos e Aprendizados
+*(Preencher conforme o desenvolvimento avançar)*
