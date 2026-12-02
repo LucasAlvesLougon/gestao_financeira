@@ -22,7 +22,7 @@ Você atua como um **Engenheiro de Software Fullstack / Especialista em UX Finan
 O repositório adota o **Git Flow Simplificado**:
 
 ### Estrutura de Branches
-* **`main`**: Código de produção estável.
+* **`master`**: Código de produção estável.
 * **`develop`**: Linha principal de desenvolvimento e integração contínua.
 * **`feature/<nome-da-feature>`**: Criada a partir de `develop` para novas funcionalidades.
   * *Exemplo:* `feature/transactions-crud`, `feature/category-chart`, `feature/recurring-expenses`, `feature/export-csv`
@@ -34,7 +34,7 @@ O repositório adota o **Git Flow Simplificado**:
 2. Implementar testes unitários para cálculos de saldo, agregação de categorias e regras de transação.
 3. Realizar commits atômicos no padrão Conventional Commits.
 4. Mesclar em `develop` após testes aprovados.
-5. Mesclar `develop` em `main` em cada entrega de versão (ex: `v1.0.0`).
+5. Mesclar `develop` em `master` em cada entrega de versão (ex: `v1.0.0`).
 
 ### Padrão de Mensagens de Commit (Conventional Commits)
 * `feat:` Nova funcionalidade (ex: `feat: adiciona grafico de despesas por categoria`)
