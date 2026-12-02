@@ -6,15 +6,15 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Planejamento e Especificação Técnica
-* **Última Atualização:** 2026-09-03
+* **Estado:** Desenvolvimento do backend (CRUD de contas concluído)
+* **Última Atualização:** 2026-12-02
 
 ---
 
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Definição da stack tecnológica (Frontend com biblioteca de gráficos, Backend, Banco de dados)
+- [ ] Definição da stack do frontend (backend já definido no ADR-002; Frontend com biblioteca de gráficos, Backend, Banco de dados)
 - [ ] Modelagem do banco de dados (tabelas `users`, `accounts`, `categories`, `transactions`, `recurring_rules`)
 - [ ] Implementação de autenticação segura e isolamento de tenant por `user_id`
 - [ ] Criação dos endpoints CRUD de transações, contas e categorias
@@ -50,6 +50,9 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-02] — Base do Backend
+* Concluídos: setup, modelos e migração inicial, autenticação (cadastro, login JWT, `/auth/me`) e CRUD de contas com testes de isolamento (14 testes passando).
 
 ### [2026-09-03] — Definição de Governança
 * Estruturados os arquivos base, regras de Git Flow e mapeamento de escopo do MVP.
