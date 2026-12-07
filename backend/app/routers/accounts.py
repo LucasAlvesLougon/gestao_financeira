@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Account, Transaction, User
+from app.models import Account, RecurringRule, Transaction, User
 from app.schemas.account import AccountCreate, AccountRead, AccountUpdate
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
@@ -68,9 +68,13 @@ def delete_account(
     has_transactions = db.scalar(
         select(Transaction.id).where(Transaction.account_id == account.id).limit(1)
     )
-    if has_transactions:
+    has_rules = db.scalar(
+        select(RecurringRule.id).where(RecurringRule.account_id == account.id).limit(1)
+    )
+    if has_transactions or has_rules:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "A conta possui transações e não pode ser excluída"
+            status.HTTP_409_CONFLICT,
+            "A conta possui transações ou regras recorrentes e não pode ser excluída",
         )
     db.delete(account)
     db.commit()

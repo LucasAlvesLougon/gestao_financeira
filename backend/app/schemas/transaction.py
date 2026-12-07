@@ -24,3 +24,4 @@ class TransactionRead(BaseModel):
     description: str | None
     account_id: int
     category_id: int
+    recurring_rule_id: int | None = None

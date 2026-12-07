@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (agregadores do dashboard concluídos)
+* **Estado:** Desenvolvimento do backend (despesas recorrentes concluídas)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -14,7 +14,6 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Despesas recorrentes simples (tabela `recurring_rules`, geração mensal idempotente)
 - [ ] Módulo de exportação de extrato para CSV
 - [ ] Hardening e deploy (CORS, variáveis de ambiente, Docker, PostgreSQL, URL pública)
 - [ ] Definição da stack do frontend (gráficos)
@@ -22,7 +21,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
 
 ### Em Andamento
-- [ ] Merge de `feature/dashboard-aggregates` em `develop`
+- [ ] Merge de `feature/recurring-expenses` em `develop`
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -31,7 +30,8 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Autenticação (cadastro, login JWT, `/auth/me`) e isolamento por `user_id`
 - [x] CRUD de contas, categorias (com padrão no cadastro) e transações
 - [x] Agregadores de saldo, resumo mensal e despesas por categoria
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (32 testes)
+- [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (43 testes)
 
 ---
 
@@ -59,6 +59,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Despesas recorrentes
+* Etapa 7 concluída: CRUD de `/recurring-rules` e `POST /recurring-rules/generate?year=&month=`. A transação gerada guarda `recurring_rule_id`, e a restrição única (`recurring_rule_id`, `date`) garante a idempotência. Dia 31 em mês curto cai no último dia; respeita `start_date`, `end_date` e `active`. Excluir a regra mantém as transações já geradas. Conta ou categoria com regra não pode ser excluída (409).
+* Alembic passou a usar `render_as_batch=True` por causa do SQLite. Migração `1f346ffe2997` testada (upgrade, downgrade, upgrade e `alembic check` sem diferenças). 43 testes passando.
 
 ### [2026-12-07] — Transações e agregadores
 * Etapa 5 concluída: CRUD de transações (valor inteiro positivo, conta e categoria do próprio usuário, tipo coerente, filtro por período) e bloqueio de exclusão de conta/categoria com transações (409).
