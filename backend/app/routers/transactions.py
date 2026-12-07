@@ -9,12 +9,15 @@ from app.dependencies import get_current_user
 from app.models import Transaction, User
 from app.routers.accounts import get_owned_account
 from app.routers.categories import get_owned_category
+from app.schemas.recurring_rule import RecurringRuleCreate
 from app.schemas.transaction import TransactionCreate, TransactionRead
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 
-def validate_references(db: Session, data: TransactionCreate, user: User) -> None:
+def validate_references(
+    db: Session, data: TransactionCreate | RecurringRuleCreate, user: User
+) -> None:
     get_owned_account(db, data.account_id, user)
     category = get_owned_category(db, data.category_id, user)
     if category.type != data.type:
