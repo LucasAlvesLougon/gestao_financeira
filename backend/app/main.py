@@ -4,6 +4,7 @@ from app.routers import (
     accounts,
     auth,
     categories,
+    export,
     recurring_rules,
     reports,
     transactions,
@@ -17,6 +18,7 @@ app.include_router(categories.router)
 app.include_router(transactions.router)
 app.include_router(recurring_rules.router)
 app.include_router(reports.router)
+app.include_router(export.router)
 
 
 @app.get("/health")

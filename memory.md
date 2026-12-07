@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (despesas recorrentes concluídas)
+* **Estado:** Desenvolvimento do backend (exportação CSV concluída)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -14,14 +14,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Módulo de exportação de extrato para CSV
 - [ ] Hardening e deploy (CORS, variáveis de ambiente, Docker, PostgreSQL, URL pública)
 - [ ] Definição da stack do frontend (gráficos)
 - [ ] Componente de lançamento rápido de transações (Fast-Input UX)
 - [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
 
 ### Em Andamento
-- [ ] Merge de `feature/recurring-expenses` em `develop`
+- [ ] Merge de `feature/export-csv` em `develop`
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -31,7 +30,8 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] CRUD de contas, categorias (com padrão no cadastro) e transações
 - [x] Agregadores de saldo, resumo mensal e despesas por categoria
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (43 testes)
+- [x] Exportação do extrato em CSV
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (51 testes)
 
 ---
 
@@ -59,6 +59,9 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Exportação CSV
+* Etapa 8 concluída: `GET /export/transactions.csv?start=&end=`. Formato pt-BR para Excel: separador `;`, vírgula decimal, datas `dd/mm/aaaa`, UTF-8 com BOM, valor com sinal (despesa negativa) calculado só com inteiros. Células de texto iniciadas por `=`, `+`, `-` ou `@` recebem um `'` na frente (proteção contra injeção de fórmula em planilhas). As linhas são lidas antes de iniciar o streaming, porque a sessão do banco fecha ao fim da rota. 51 testes passando.
 
 ### [2026-12-07] — Despesas recorrentes
 * Etapa 7 concluída: CRUD de `/recurring-rules` e `POST /recurring-rules/generate?year=&month=`. A transação gerada guarda `recurring_rule_id`, e a restrição única (`recurring_rule_id`, `date`) garante a idempotência. Dia 31 em mês curto cai no último dia; respeita `start_date`, `end_date` e `active`. Excluir a regra mantém as transações já geradas. Conta ou categoria com regra não pode ser excluída (409).
