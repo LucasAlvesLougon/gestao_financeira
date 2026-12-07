@@ -3,6 +3,8 @@ from app.models.enums import TransactionType
 
 DEFAULT_CATEGORIES = [
     ("Salário", TransactionType.INCOME, "#2E7D32"),
+    # Estornos, reembolsos e outras entradas que não são salário.
+    ("Outras receitas", TransactionType.INCOME, "#00897B"),
     ("Alimentação", TransactionType.EXPENSE, "#EF6C00"),
     ("Moradia", TransactionType.EXPENSE, "#1565C0"),
     ("Transporte", TransactionType.EXPENSE, "#6A1B9A"),
