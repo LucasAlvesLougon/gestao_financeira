@@ -4,7 +4,7 @@ def test_new_user_gets_default_categories(client, auth_headers):
     response = client.get("/categories", headers=headers)
 
     assert response.status_code == 200
-    assert len(response.json()) == 5
+    assert len(response.json()) == 6
 
 
 def test_create_category_with_invalid_color(client, auth_headers):

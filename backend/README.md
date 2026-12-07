@@ -24,11 +24,36 @@ uv run uvicorn app.main:app --reload
 | Autenticação | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
 | Contas | `/accounts` (CRUD) |
 | Categorias | `/categories` (CRUD; cada usuário recebe um conjunto padrão no cadastro) |
-| Transações | `/transactions` (CRUD; filtros `start` e `end`) |
-| Recorrentes | `/recurring-rules` (CRUD) e `POST /recurring-rules/generate?year=&month=` |
-| Relatórios | `GET /reports/balance`, `/reports/monthly-summary`, `/reports/expenses-by-category` |
+| Transações | `/transactions` (CRUD; filtros `start` e `end`), `POST /transactions/bulk-delete`, `PATCH /transactions/bulk` |
+| Recorrentes | `/recurring-rules` (CRUD; `PUT ...?apply_to_existing=true` também reclassifica o que já foi gerado) `POST /recurring-rules/generate?year=&month=` (só datas já vencidas) e `GET /recurring-rules/upcoming` |
+| Relatórios | `GET /reports/balance`, `/reports/monthly-summary`, `/reports/monthly-history?months=`, `/reports/expenses-by-category` |
 | Exportação | `GET /export/transactions.csv?start=&end=` |
+| Importação | `POST /imports/preview` (arquivo CSV + `account_id`), `POST /imports/commit` |
+| Dívidas | `/debts` (CRUD), `GET/POST /debts/{id}/payments` |
 | Saúde | `GET /health`, `GET /health/ready` (testa o banco) |
+
+## Importação de extrato (CSV)
+Formatos reconhecidos pelo cabeçalho:
+- **Fatura do cartão Nubank:** `date,title,amount`. O valor pode vir com vírgula decimal e entre
+  aspas (`"1.234,56"`). Positivo é compra; negativo é estorno ou o pagamento da fatura, que fica
+  desmarcado por padrão.
+- **Extrato da conta Nubank:** `Data,Valor,Identificador,Descrição`. Negativo é saída. Pagamento de
+  fatura e aplicação/resgate de investimento ficam desmarcados por padrão (evitam contar em dobro).
+- **Genérico:** qualquer CSV com colunas de data, valor e descrição (`,` ou `;`, UTF-8 ou Latin-1).
+
+Valores viram centavos com `Decimal`. Cada linha recebe um `external_id` (o identificador do banco
+ou um hash da linha) e a restrição única `(account_id, external_id)` impede importar duas vezes.
+A prévia sugere a categoria usada da última vez para a mesma descrição. Limites: 2 MB e 5.000 linhas.
+
+## Dívidas
+Uma dívida tem valor total, quanto já foi pago antes de ser cadastrada e, opcionalmente, um prazo.
+Cada pagamento é uma **despesa ligada à dívida** (`transactions.debt_id`), então saldo, relatórios e
+progresso ficam sempre coerentes: editar ou excluir o lançamento atualiza a dívida. Sem categoria
+informada, o pagamento usa (ou cria) a categoria "Dívidas".
+
+A API calcula: pago, restante, progresso (em pontos-base), meses até o prazo e a parcela mensal
+sugerida (`ceil(restante / meses)`, sem `float`). Se a parcela do mês atual já foi paga, a conta
+começa no mês seguinte.
 
 ## Configuração (variáveis de ambiente)
 
@@ -80,5 +105,8 @@ Limitações conhecidas:
 - as migrações rodam na inicialização. Com várias réplicas, rode-as em uma etapa separada;
 - não há backup automático do banco: configure o do provedor ou um `pg_dump` agendado;
 - o token não pode ser revogado antes de expirar (não há logout no servidor);
-- as despesas recorrentes são geradas sob demanda por `POST /recurring-rules/generate`,
-  não por um agendador.
+- as despesas recorrentes são geradas sob demanda por `POST /recurring-rules/generate`
+  (o frontend chama ao abrir), não por um agendador; só entram as datas já vencidas;
+- dívidas não calculam juros: se o saldo devedor crescer, edite o valor total;
+- a importação reconhece formatos pelo cabeçalho; se um banco mudar o CSV, pode ser preciso ajustar
+  `app/services/importer.py`.

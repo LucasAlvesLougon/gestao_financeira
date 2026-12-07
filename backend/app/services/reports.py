@@ -84,6 +84,59 @@ def monthly_summary(db: Session, user_id: int, year: int, month: int) -> Monthly
     )
 
 
+def previous_months(year: int, month: int, count: int) -> list[tuple[int, int]]:
+    """Os `count` meses que terminam em (year, month), do mais antigo ao mais novo."""
+    last = year * 12 + (month - 1)
+    return [
+        (index // 12, index % 12 + 1) for index in range(last - count + 1, last + 1)
+    ]
+
+
+def monthly_history(
+    db: Session, user_id: int, year: int, month: int, months: int
+) -> list[MonthlySummary]:
+    """Receitas, despesas e saldo de cada mês do período, incluindo meses vazios.
+
+    Soma por dia no banco e agrupa os meses em Python: assim a consulta não
+    depende de funções de data, que mudam entre SQLite e PostgreSQL.
+    """
+    periods = previous_months(year, month, months)
+    start, _ = month_range(*periods[0])
+    _, end = month_range(*periods[-1])
+
+    rows = db.execute(
+        select(
+            Transaction.date,
+            Transaction.type,
+            func.sum(Transaction.amount_cents),
+        )
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.date >= start,
+            Transaction.date <= end,
+        )
+        .group_by(Transaction.date, Transaction.type)
+    ).all()
+
+    totals = {period: {TransactionType.INCOME: 0, TransactionType.EXPENSE: 0} for period in periods}
+    for day, type_, amount in rows:
+        totals[(day.year, day.month)][type_] += amount
+
+    return [
+        MonthlySummary(
+            year=y,
+            month=m,
+            income_cents=totals[(y, m)][TransactionType.INCOME],
+            expense_cents=totals[(y, m)][TransactionType.EXPENSE],
+            balance_cents=signed_total(
+                totals[(y, m)][TransactionType.INCOME],
+                totals[(y, m)][TransactionType.EXPENSE],
+            ),
+        )
+        for y, m in periods
+    ]
+
+
 def expenses_by_category(
     db: Session, user_id: int, start: dt.date, end: dt.date
 ) -> list[CategoryExpense]:

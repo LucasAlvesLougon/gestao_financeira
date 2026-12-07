@@ -164,3 +164,60 @@ def test_reports_require_authentication(client):
     assert client.get("/reports/balance").status_code == 401
     assert client.get("/reports/monthly-summary").status_code == 401
     assert client.get("/reports/expenses-by-category").status_code == 401
+
+
+def test_previous_months_crosses_year_boundary():
+    from app.services.reports import previous_months
+
+    assert previous_months(2027, 2, 4) == [(2026, 11), (2026, 12), (2027, 1), (2027, 2)]
+    assert previous_months(2026, 12, 1) == [(2026, 12)]
+    assert previous_months(2026, 1, 13) == [(2025, m) for m in range(1, 13)] + [(2026, 1)]
+
+
+def test_monthly_history_includes_empty_months_in_order(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    seed(client, headers)
+
+    response = client.get(
+        "/reports/monthly-history?months=4&year=2027&month=1", headers=headers
+    )
+
+    assert response.status_code == 200
+    history = [
+        (m["year"], m["month"], m["income_cents"], m["expense_cents"], m["balance_cents"])
+        for m in response.json()
+    ]
+    assert history == [
+        (2026, 10, 0, 0, 0),
+        (2026, 11, 0, 150_000, -150_000),
+        (2026, 12, 500_000, 23_050, 476_950),
+        (2027, 1, 0, 0, 0),
+    ]
+
+
+def test_monthly_history_matches_monthly_summary(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    seed(client, headers)
+
+    history = client.get(
+        "/reports/monthly-history?months=2&year=2026&month=12", headers=headers
+    ).json()
+    summary = client.get(
+        "/reports/monthly-summary?year=2026&month=12", headers=headers
+    ).json()
+
+    assert history[-1] == summary
+
+
+def test_monthly_history_validates_and_isolates(client, auth_headers):
+    headers_a = auth_headers("a@example.com")
+    headers_b = auth_headers("b@example.com")
+    seed(client, headers_a)
+
+    assert client.get("/reports/monthly-history?months=0", headers=headers_a).status_code == 422
+    assert client.get("/reports/monthly-history?months=25", headers=headers_a).status_code == 422
+    other = client.get(
+        "/reports/monthly-history?months=3&year=2026&month=12", headers=headers_b
+    ).json()
+    assert all(m["income_cents"] == 0 and m["expense_cents"] == 0 for m in other)
+    assert client.get("/reports/monthly-history").status_code == 401

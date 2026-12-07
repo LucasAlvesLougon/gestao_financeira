@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (hardening e preparação de deploy concluídos; publicação pendente)
+* **Estado:** Desenvolvimento do backend (MVP + importação de CSV e dívidas; publicação pendente)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -15,12 +15,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ### A Fazer (Sprint Atual / Próximos Passos)
 - [ ] Publicar o backend (escolher hospedagem, criar o banco PostgreSQL, configurar variáveis, URL pública)
-- [ ] Definição da stack do frontend (gráficos)
-- [ ] Componente de lançamento rápido de transações (Fast-Input UX)
-- [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
+- [ ] Deploy do frontend (build com `VITE_API_URL`)
 
 ### Em Andamento
-- [ ] Merge de `feature/hardening-deploy` em `develop`
+- [ ] Testar Docker e PostgreSQL reais (não disponíveis no ambiente do agente)
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -31,8 +29,14 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Agregadores de saldo, resumo mensal e despesas por categoria
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
+- [x] Frontend: login/cadastro, resumo com gráfico, lançamento rápido, extrato com edição/exclusão/CSV, contas e categorias (21 testes)
+- [x] Edição de recorrentes (com opção de reclassificar os lançamentos já gerados)
+- [x] Seleção múltipla nos lançamentos: excluir, trocar categoria e mover de conta em lote
+- [x] Importação de extrato CSV (fatura e conta Nubank, genérico) com prévia e deduplicação
+- [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
+- [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (64 testes)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (133 testes no backend, 27 no frontend)
 
 ---
 
@@ -57,9 +61,58 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Decisão:** A partir de agora o agente pode criar e editar código (backend, testes, migrações) e toda a documentação do projeto. Mantêm-se Git Flow, Conventional Commits e testes para cada regra financeira.
 * **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes. O usuário autorizou o agente a rodar `git commit`, merge em `develop` e `git push` das branches de feature; o merge em `main` segue com o usuário.
 
+### [ADR-004] Stack do Frontend
+* **Data:** 2026-12-07
+* **Decisão:** React 19 + TypeScript + Vite, React Router, TanStack Query (cache e atualização do dashboard após cada lançamento), Recharts (gráfico, carregado sob demanda), Vitest + Testing Library. CSS próprio com variáveis e tema claro/escuro, sem biblioteca de componentes.
+* **Consequência:** poucas dependências e bundle pequeno (JS principal de ~100 kB comprimido). Em desenvolvimento o Vite faz proxy de `/api` para o backend; em produção é preciso `VITE_API_URL` no build e `CORS_ORIGINS` no backend.
+
+### [ADR-005] Importação de extrato por CSV
+* **Data:** 2026-12-07
+* **Contexto:** O usuário concentra os gastos no cartão Nubank e quer lançar a partir do CSV exportado pelo app do banco. O CLAUDE.md proíbe integrações bancárias pesadas (Open Finance) no MVP.
+* **Decisão:** Importação manual de arquivo, em dois passos (prévia e confirmação), sem nenhuma conexão com o banco. Formatos reconhecidos pelo cabeçalho: fatura do cartão Nubank, extrato da conta Nubank e CSV genérico. Valores lidos com `Decimal` para centavos. Deduplicação por `external_id` (identificador do banco ou hash de data+valor+descrição+ocorrência) com restrição única por conta. Pagamento de fatura e movimentos de investimento entram desmarcados para não contar em dobro. Categoria sugerida pelo histórico de descrições.
+* **Consequência:** Lançamento em lote sem digitação e sem risco de duplicar ao reenviar. Validado contra uma fatura real do usuário (44 linhas conferidas centavo a centavo; o arquivo não foi versionado). Se o banco mudar o formato do CSV, o leitor precisa de ajuste.
+
+### [ADR-006] Dívidas com pagamentos como transações
+* **Data:** 2026-12-07
+* **Decisão:** Tabela `debts` (total, já pago antes, início, prazo opcional). Cada pagamento é uma despesa com `transactions.debt_id`, em vez de uma tabela de pagamentos separada. Categoria "Dívidas" criada sob demanda. Parcela sugerida = teto(restante ÷ meses até o prazo), descontando o mês atual se a parcela dele já foi paga.
+* **Consequência:** Uma única fonte de verdade: editar ou excluir o lançamento atualiza a dívida, e o pagamento aparece no saldo e nos relatórios. Sem cálculo de juros (o usuário ajusta o total).
+
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Recorrentes só na data do vencimento
+* Bug apontado pelo usuário: a internet (todo dia 23, início em 23/12) já aparecia no Resumo no dia 07/12 e descontava do saldo total. A geração criava todas as ocorrências do mês, inclusive as futuras.
+* Correção: a geração cria só ocorrências com data <= hoje. As futuras aparecem no Resumo em "A vencer" (`GET /recurring-rules/upcoming`), com o saldo previsto do mês, sem entrar no saldo. "Hoje" virou dependência (`get_today`) para os testes fixarem a data.
+* Achado no teste: o StrictMode chama a geração duas vezes; a segunda batia na restrição única e virava erro 500, e a primeira (bem-sucedida) não atualizava a tela. Agora o conflito é tratado (desfaz, recalcula, tenta de novo) e o frontend sempre atualiza quando algo é criado. O mesmo valia para o app aberto em duas abas.
+* Banco do usuário: removido o lançamento antecipado de 23/12 (cópia de segurança feita antes). Ele entra sozinho no dia 23.
+
+### [2026-12-07] — Edição de recorrentes
+* Pedido do usuário: editar nome e categoria de uma recorrente e padronizar os botões com os de Lançamentos.
+* `PUT /recurring-rules/{id}?apply_to_existing=true` aplica descrição, categoria e conta também aos lançamentos já gerados pela regra. Valor e data do histórico nunca mudam (um reajuste não reescreve o passado). Trocar o tipo (despesa/receita) é recusado com 422.
+* Tela: botão "Editar" abre diálogo com o formulário preenchido; a opção de atualizar os já gerados vem marcada. Botões Editar/Pausar/Excluir no mesmo estilo de Lançamentos; no celular descem para baixo do texto. Cabeçalhos com mês e botões não quebram mais o texto.
+
+### [2026-12-07] — Ações em lote nos lançamentos
+* Pedido do usuário: apagar de uma vez (ex.: uma importação de teste) e corrigir os botões Editar/Excluir cortados.
+* Backend: `POST /transactions/bulk-delete` e `PATCH /transactions/bulk` (categoria e/ou conta). Tudo ou nada: se algum ID não for do usuário, responde 404 e não altera nada. Categoria precisa ser do mesmo tipo de todos os selecionados; mover lançamentos importados para uma conta que já tem a mesma linha responde 409.
+* Frontend: caixa de seleção por linha, "selecionar todos do mês" (com estado parcial) e barra de ações com contagem e total. Com despesas e receitas misturadas, a troca de categoria fica bloqueada.
+* Causa dos botões cortados: a classe `.actions` (display: inline-flex) estava na própria `<td>`, que deixava de se comportar como célula; somado à descrição sem quebra de linha, Valor e ações saíam da área visível. Agora os botões ficam num `div` interno e a descrição quebra linha.
+* Decisão do usuário (2026-12-07): manter as despesas na data da compra (não na data de vencimento da fatura).
+
+### [2026-12-07] — Importação de CSV e dívidas
+* Importação (ADR-005): `POST /imports/preview` e `/imports/commit`, tela "Importar extrato" com prévia editável. A fatura real do usuário revelou que o Nubank usa vírgula decimal e aspas (`"1.234,56"`, pagamento como `"- 2.000,00"`), diferente do suposto inicialmente; o leitor já tratava, e o formato real virou teste.
+* Dívidas (ADR-006): CRUD, pagamentos, progresso e parcela sugerida; tela "Dívidas" com resumo, barra de progresso e histórico de pagamentos.
+* Verificado no navegador: prévia, troca de categoria por linha, reenvio do mesmo arquivo sem duplicar; cadastro de dívida, pagamento (sugestão conferida à mão), exclusão do pagamento revertendo o progresso. Achados e corrigidos: parcela sugerida caía depois de pagar o mês atual; estorno caía em "Salário" (criada a categoria padrão "Outras receitas"); coluna de valor cortada na prévia; menu com 5 itens escondia "Cadastros" no celular.
+
+### [2026-12-07] — Recorrentes e evolução mensal
+* Backend: `GET /reports/monthly-history?months=&year=&month=` (1 a 24 meses, inclui meses vazios). Soma por dia no banco e agrupa em Python, para não depender de funções de data diferentes entre SQLite e PostgreSQL. 68 testes.
+* Frontend: tela de Recorrentes (criar, pausar/retomar, excluir, "Lançar mês") e gráfico de barras receitas × despesas dos últimos 6 meses. As recorrentes do mês atual são geradas automaticamente ao abrir o app (idempotente).
+* Verificado no navegador: valores conferidos à mão (saldo R$ 16.903,45), geração não duplica, pausar/retomar, exclusão com confirmação. No celular (375 px) foram achados e corrigidos três estouros de largura: menu com 4 itens, tabela `sr-only` e o `sr-only` do cabeçalho do extrato escapando do `overflow` (faltava `position: relative`).
+
+### [2026-12-07] — Frontend
+* `main` sincronizada com a `develop` no GitHub (backend do MVP). CLAUDE.md passou a chamar a branch de produção de `main`.
+* Frontend criado em `frontend/` (ADR-004). Telas: login/cadastro, resumo (saldo, mês, gráfico de despesas por categoria, contas), lançamentos (edição, exclusão, CSV) e cadastros (contas, categorias). Lançamento rápido com valor "estilo caixa eletrônico", lembrando conta e categoria.
+* Verificado no navegador contra o backend real (banco descartável): cadastro, login, saldo e resumo conferindo ao centavo, edição, CSV com BOM, sessão inválida volta ao login, senha errada mostra erro, celular sem rolagem horizontal. 21 testes do frontend e 64 do backend passando.
 
 ### [2026-12-07] — Hardening e preparação de deploy
 * Etapa 9 (parte técnica) concluída: configuração por variáveis de ambiente (`ENVIRONMENT`, `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`); em produção a aplicação recusa subir com chave fraca. CORS restrito, `/docs` desligado em produção, `/health/ready`, limite de tentativas de login (429, em memória), `Dockerfile`, `docker-compose.yml` com PostgreSQL e `.env.example`. Documentação em `backend/README.md`. 64 testes passando.
@@ -92,3 +145,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * Enum nativo do PostgreSQL compartilhado entre tabelas quebra a migração inicial; usar `native_enum=False` mantém SQLite e PostgreSQL iguais.
 * O SQLite não altera restrições com `ALTER TABLE`; o Alembic precisa de `render_as_batch=True`.
 * Limite de login em memória não é global entre réplicas; revisar se o deploy tiver mais de uma instância.
+* `.sr-only` (position: absolute) dentro de um contêiner com `overflow` só é cortado se o contêiner tiver `position`; tabelas ignoram `width: 1px`. Ambos alargavam a página no celular.
+* Itens de grid têm `min-width: auto`: uma tabela larga estica o card inteiro; usar `min-width: 0` nos filhos.
+* Nunca aplicar `display: flex` numa `<td>`: ela deixa de ser célula. Alinhar o conteúdo com um `div` interno.
+* Excluir um lançamento gerado por recorrente (de data já vencida) não impede que a geração automática o recrie ao abrir o app (pendente).
