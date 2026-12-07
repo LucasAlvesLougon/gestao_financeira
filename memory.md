@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (frontend base concluído; publicação pendente)
+* **Estado:** Desenvolvimento do backend (MVP funcional completo; publicação pendente)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -15,12 +15,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ### A Fazer (Sprint Atual / Próximos Passos)
 - [ ] Publicar o backend (escolher hospedagem, criar o banco PostgreSQL, configurar variáveis, URL pública)
-- [ ] Tela de despesas recorrentes no frontend
-- [ ] Gráfico de evolução mensal (hoje só há despesas por categoria)
 - [ ] Deploy do frontend (build com `VITE_API_URL`)
 
 ### Em Andamento
-- [ ] Merge de `feature/frontend-foundation` em `develop`
+- [ ] Testar Docker e PostgreSQL reais (não disponíveis no ambiente do agente)
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -32,8 +30,9 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
 - [x] Frontend: login/cadastro, resumo com gráfico, lançamento rápido, extrato com edição/exclusão/CSV, contas e categorias (21 testes)
+- [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (64 testes)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (68 testes no backend, 21 no frontend)
 
 ---
 
@@ -66,6 +65,11 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Recorrentes e evolução mensal
+* Backend: `GET /reports/monthly-history?months=&year=&month=` (1 a 24 meses, inclui meses vazios). Soma por dia no banco e agrupa em Python, para não depender de funções de data diferentes entre SQLite e PostgreSQL. 68 testes.
+* Frontend: tela de Recorrentes (criar, pausar/retomar, excluir, "Lançar mês") e gráfico de barras receitas × despesas dos últimos 6 meses. As recorrentes do mês atual são geradas automaticamente ao abrir o app (idempotente).
+* Verificado no navegador: valores conferidos à mão (saldo R$ 16.903,45), geração não duplica, pausar/retomar, exclusão com confirmação. No celular (375 px) foram achados e corrigidos três estouros de largura: menu com 4 itens, tabela `sr-only` e o `sr-only` do cabeçalho do extrato escapando do `overflow` (faltava `position: relative`).
 
 ### [2026-12-07] — Frontend
 * `main` sincronizada com a `develop` no GitHub (backend do MVP). CLAUDE.md passou a chamar a branch de produção de `main`.
@@ -103,3 +107,5 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * Enum nativo do PostgreSQL compartilhado entre tabelas quebra a migração inicial; usar `native_enum=False` mantém SQLite e PostgreSQL iguais.
 * O SQLite não altera restrições com `ALTER TABLE`; o Alembic precisa de `render_as_batch=True`.
 * Limite de login em memória não é global entre réplicas; revisar se o deploy tiver mais de uma instância.
+* `.sr-only` (position: absolute) dentro de um contêiner com `overflow` só é cortado se o contêiner tiver `position`; tabelas ignoram `width: 1px`. Ambos alargavam a página no celular.
+* Itens de grid têm `min-width: auto`: uma tabela larga estica o card inteiro; usar `min-width: 0` nos filhos.
