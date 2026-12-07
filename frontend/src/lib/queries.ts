@@ -16,6 +16,7 @@ const FINANCE_KEYS = [
   'summary',
   'byCategory',
   'history',
+  'upcoming',
   'transactions',
   'debts',
   'debtPayments',

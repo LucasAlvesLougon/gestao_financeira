@@ -9,22 +9,20 @@ export default function Layout() {
   const { signOut } = useAuth()
   const refreshFinance = useRefreshFinance()
 
-  // Lança as recorrentes do mês atual ao abrir o app. A geração é idempotente
-  // no backend, então abrir várias vezes (ou o StrictMode chamar duas) não duplica.
+  // Lança as recorrentes do mês atual que já venceram, ao abrir o app. A geração
+  // é idempotente no backend, então abrir várias vezes (ou o StrictMode chamar
+  // duas) não duplica. Sempre atualiza a tela quando algo foi criado: marcar a
+  // primeira chamada como "cancelada" escondia o lançamento até recarregar.
   useEffect(() => {
-    let cancelled = false
     const { year, month } = currentMonth()
     api
       .generateRecurring(year, month)
       .then((result) => {
-        if (!cancelled && result.created > 0) void refreshFinance()
+        if (result.created > 0) void refreshFinance()
       })
       .catch(() => {
         // falha silenciosa: o usuário pode lançar pela tela de Recorrentes
       })
-    return () => {
-      cancelled = true
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao montar o layout (após o login)
   }, [])
 
