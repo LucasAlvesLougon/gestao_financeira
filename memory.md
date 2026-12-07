@@ -55,7 +55,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Data:** 2026-12-07
 * **Contexto:** Até a Etapa 4 (auth, contas e categorias) o usuário digitou o backend para aprender (ADR-002).
 * **Decisão:** A partir de agora o agente pode criar e editar código (backend, testes, migrações) e toda a documentação do projeto. Mantêm-se Git Flow, Conventional Commits e testes para cada regra financeira.
-* **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes. O usuário autorizou o agente a rodar `git commit`, merge em `develop` e `git push` das branches de feature; o merge em `master` segue com o usuário.
+* **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes. O usuário autorizou o agente a rodar `git commit`, merge em `develop` e `git push` das branches de feature; o merge em `main` segue com o usuário.
 
 ---
 
