@@ -36,7 +36,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (127 testes no backend, 25 no frontend)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (133 testes no backend, 27 no frontend)
 
 ---
 
@@ -80,6 +80,12 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Recorrentes só na data do vencimento
+* Bug apontado pelo usuário: a internet (todo dia 23, início em 23/12) já aparecia no Resumo no dia 07/12 e descontava do saldo total. A geração criava todas as ocorrências do mês, inclusive as futuras.
+* Correção: a geração cria só ocorrências com data <= hoje. As futuras aparecem no Resumo em "A vencer" (`GET /recurring-rules/upcoming`), com o saldo previsto do mês, sem entrar no saldo. "Hoje" virou dependência (`get_today`) para os testes fixarem a data.
+* Achado no teste: o StrictMode chama a geração duas vezes; a segunda batia na restrição única e virava erro 500, e a primeira (bem-sucedida) não atualizava a tela. Agora o conflito é tratado (desfaz, recalcula, tenta de novo) e o frontend sempre atualiza quando algo é criado. O mesmo valia para o app aberto em duas abas.
+* Banco do usuário: removido o lançamento antecipado de 23/12 (cópia de segurança feita antes). Ele entra sozinho no dia 23.
 
 ### [2026-12-07] — Edição de recorrentes
 * Pedido do usuário: editar nome e categoria de uma recorrente e padronizar os botões com os de Lançamentos.
@@ -142,4 +148,4 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * `.sr-only` (position: absolute) dentro de um contêiner com `overflow` só é cortado se o contêiner tiver `position`; tabelas ignoram `width: 1px`. Ambos alargavam a página no celular.
 * Itens de grid têm `min-width: auto`: uma tabela larga estica o card inteiro; usar `min-width: 0` nos filhos.
 * Nunca aplicar `display: flex` numa `<td>`: ela deixa de ser célula. Alinhar o conteúdo com um `div` interno.
-* Excluir um lançamento gerado por recorrente no mês atual não impede que a geração automática o recrie ao abrir o app (pendente).
+* Excluir um lançamento gerado por recorrente (de data já vencida) não impede que a geração automática o recrie ao abrir o app (pendente).
