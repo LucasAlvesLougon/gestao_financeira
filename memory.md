@@ -30,12 +30,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
 - [x] Frontend: login/cadastro, resumo com gráfico, lançamento rápido, extrato com edição/exclusão/CSV, contas e categorias (21 testes)
+- [x] Edição de recorrentes (com opção de reclassificar os lançamentos já gerados)
 - [x] Seleção múltipla nos lançamentos: excluir, trocar categoria e mover de conta em lote
 - [x] Importação de extrato CSV (fatura e conta Nubank, genérico) com prévia e deduplicação
 - [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (123 testes no backend, 25 no frontend)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (127 testes no backend, 25 no frontend)
 
 ---
 
@@ -79,6 +80,11 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Edição de recorrentes
+* Pedido do usuário: editar nome e categoria de uma recorrente e padronizar os botões com os de Lançamentos.
+* `PUT /recurring-rules/{id}?apply_to_existing=true` aplica descrição, categoria e conta também aos lançamentos já gerados pela regra. Valor e data do histórico nunca mudam (um reajuste não reescreve o passado). Trocar o tipo (despesa/receita) é recusado com 422.
+* Tela: botão "Editar" abre diálogo com o formulário preenchido; a opção de atualizar os já gerados vem marcada. Botões Editar/Pausar/Excluir no mesmo estilo de Lançamentos; no celular descem para baixo do texto. Cabeçalhos com mês e botões não quebram mais o texto.
 
 ### [2026-12-07] — Ações em lote nos lançamentos
 * Pedido do usuário: apagar de uma vez (ex.: uma importação de teste) e corrigir os botões Editar/Excluir cortados.
