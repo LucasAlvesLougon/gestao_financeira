@@ -9,7 +9,8 @@ export default defineConfig({
     // para o backend. Assim não há chamada entre origens e o CORS não é necessário.
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        // API_PROXY_TARGET permite apontar para outro backend (ex.: uma cópia de teste).
+        target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
