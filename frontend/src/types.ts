@@ -22,6 +22,7 @@ export interface Transaction {
   account_id: number
   category_id: number
   recurring_rule_id: number | null
+  external_id: string | null
 }
 
 export interface TransactionInput {
@@ -83,4 +84,37 @@ export interface GenerationResult {
   year: number
   month: number
   created: number
+}
+
+export interface ImportPreviewRow {
+  line: number
+  date: string
+  description: string
+  amount_cents: number
+  type: TransactionType
+  external_id: string
+  duplicate: boolean
+  selected: boolean
+  skip_reason: string | null
+  suggested_category_id: number | null
+}
+
+export interface ImportPreview {
+  format: 'nubank_card' | 'nubank_account' | 'generic'
+  rows: ImportPreviewRow[]
+  errors: { line: number; message: string }[]
+}
+
+export interface ImportCommitRow {
+  date: string
+  description: string
+  amount_cents: number
+  type: TransactionType
+  category_id: number
+  external_id: string
+}
+
+export interface ImportResult {
+  created: number
+  skipped_duplicates: number
 }

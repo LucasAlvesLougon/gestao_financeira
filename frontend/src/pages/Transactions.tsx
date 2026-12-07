@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import MonthPicker from '../components/MonthPicker'
 import TransactionForm from '../components/TransactionForm'
 import { api, ApiError } from '../lib/api'
@@ -107,9 +108,14 @@ export default function Transactions() {
       <div className="section-head">
         <h2 id="tx-title">Lançamentos</h2>
         <MonthPicker value={month} onChange={setMonth} />
-        <button type="button" onClick={exportCsv}>
-          Exportar CSV
-        </button>
+        <div className="actions">
+          <Link className="button-link" to="/import">
+            Importar CSV
+          </Link>
+          <button type="button" onClick={exportCsv}>
+            Exportar CSV
+          </button>
+        </div>
       </div>
 
       {message && (
@@ -123,7 +129,12 @@ export default function Transactions() {
         </p>
       )}
       {list.isPending && <p className="muted">Carregando…</p>}
-      {list.data?.length === 0 && <p className="muted">Nenhum lançamento neste mês.</p>}
+      {list.data?.length === 0 && (
+        <p className="muted">
+          Nenhum lançamento neste mês. Você pode lançar pelo Resumo ou{' '}
+          <Link to="/import">importar o extrato do banco</Link>.
+        </p>
+      )}
 
       {list.data && list.data.length > 0 && (
         <div className="table-wrap">
@@ -150,6 +161,7 @@ export default function Transactions() {
                     <td>
                       {transaction.description ?? <span className="muted">—</span>}
                       {transaction.recurring_rule_id !== null && <span className="badge">recorrente</span>}
+                      {transaction.external_id && <span className="badge">importado</span>}
                     </td>
                     <td>
                       <span className="dot" style={{ background: category?.color ?? '#808080' }} />
