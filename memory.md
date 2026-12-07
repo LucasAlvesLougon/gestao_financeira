@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (exportação CSV concluída)
+* **Estado:** Desenvolvimento do backend (hardening e preparação de deploy concluídos; publicação pendente)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -14,13 +14,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Hardening e deploy (CORS, variáveis de ambiente, Docker, PostgreSQL, URL pública)
+- [ ] Publicar o backend (escolher hospedagem, criar o banco PostgreSQL, configurar variáveis, URL pública)
 - [ ] Definição da stack do frontend (gráficos)
 - [ ] Componente de lançamento rápido de transações (Fast-Input UX)
 - [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
 
 ### Em Andamento
-- [ ] Merge de `feature/export-csv` em `develop`
+- [ ] Merge de `feature/hardening-deploy` em `develop`
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -31,7 +31,8 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Agregadores de saldo, resumo mensal e despesas por categoria
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (51 testes)
+- [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (64 testes)
 
 ---
 
@@ -60,6 +61,11 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 4. Histórico de Sessões e Marcos Concluídos
 
+### [2026-12-07] — Hardening e preparação de deploy
+* Etapa 9 (parte técnica) concluída: configuração por variáveis de ambiente (`ENVIRONMENT`, `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`); em produção a aplicação recusa subir com chave fraca. CORS restrito, `/docs` desligado em produção, `/health/ready`, limite de tentativas de login (429, em memória), `Dockerfile`, `docker-compose.yml` com PostgreSQL e `.env.example`. Documentação em `backend/README.md`. 64 testes passando.
+* Corrigido antes do deploy: as migrações criariam o tipo enum `transactiontype` três vezes no PostgreSQL (erro "type already exists"). Passou-se a `native_enum=False` (coluna VARCHAR, igual ao SQLite). SQL gerado para PostgreSQL conferido offline.
+* **Não verificado neste ambiente:** não havia Docker nem PostgreSQL; o build da imagem e a execução real no PostgreSQL ainda precisam ser testados. `pytest` e `httpx2` foram movidos para o grupo de desenvolvimento.
+
 ### [2026-12-07] — Exportação CSV
 * Etapa 8 concluída: `GET /export/transactions.csv?start=&end=`. Formato pt-BR para Excel: separador `;`, vírgula decimal, datas `dd/mm/aaaa`, UTF-8 com BOM, valor com sinal (despesa negativa) calculado só com inteiros. Células de texto iniciadas por `=`, `+`, `-` ou `@` recebem um `'` na frente (proteção contra injeção de fórmula em planilhas). As linhas são lidas antes de iniciar o streaming, porque a sessão do banco fecha ao fim da rota. 51 testes passando.
 
@@ -83,4 +89,6 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 5. Problemas Conhecidos e Aprendizados
-*(Preencher conforme o desenvolvimento avançar)*
+* Enum nativo do PostgreSQL compartilhado entre tabelas quebra a migração inicial; usar `native_enum=False` mantém SQLite e PostgreSQL iguais.
+* O SQLite não altera restrições com `ALTER TABLE`; o Alembic precisa de `render_as_batch=True`.
+* Limite de login em memória não é global entre réplicas; revisar se o deploy tiver mais de uma instância.
