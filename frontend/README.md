@@ -21,7 +21,10 @@ O campo de valor funciona como o de um caixa eletrônico: digitar `1050` resulta
 despesa repetida é **valor + Enter**. Depois de lançar, o foco volta para o campo de valor.
 
 ## Recorrentes
-Ao abrir o app logado, as recorrentes do **mês atual** são lançadas automaticamente. Ao criar uma
+Ao abrir o app logado, as recorrentes do **mês atual** são lançadas automaticamente.
+Uma recorrente pode ser editada (o tipo despesa/receita é fixo). Por padrão, a nova descrição,
+categoria e conta também são aplicadas aos lançamentos que ela já gerou; valores e datas antigos
+nunca mudam, para um reajuste não reescrever o que já foi pago. Ao criar uma
 regra, o lançamento do mês atual já entra. Para meses anteriores, use "Lançar mês" na tela de
 Recorrentes. O backend é idempotente: repetir nunca duplica.
 
@@ -73,6 +76,5 @@ inclua o endereço do frontend em `CORS_ORIGINS` no backend.
 ## Limitações conhecidas
 - Renomear conta usa `window.prompt`; excluir usa `window.confirm`.
 - Não há renovação de token: ao expirar, o usuário volta para a tela de login.
-- Uma regra recorrente não pode ser editada pela tela (só pausada, retomada ou excluída).
 - A geração automática acontece ao abrir o app; quem não abrir o app num mês terá aquele mês
   lançado quando usar "Lançar mês".
