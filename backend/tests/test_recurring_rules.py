@@ -175,3 +175,103 @@ def test_rules_are_isolated_between_users(client, auth_headers):
 def test_recurring_endpoints_require_authentication(client):
     assert client.get("/recurring-rules").status_code == 401
     assert client.post("/recurring-rules/generate").status_code == 401
+
+
+def test_edit_rule_changes_future_generation_only_by_default(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    rule = create_rule(client, headers)
+    client.post("/recurring-rules/generate?year=2026&month=11", headers=headers)
+    categories = {c["name"]: c["id"] for c in client.get("/categories", headers=headers).json()}
+    body = {k: v for k, v in rule.items() if k != "id"}
+
+    edited = client.put(
+        f"/recurring-rules/{rule['id']}",
+        json={**body, "description": "Aluguel apto", "category_id": categories["Lazer"]},
+        headers=headers,
+    )
+    assert edited.status_code == 200
+    assert edited.json()["description"] == "Aluguel apto"
+
+    client.post("/recurring-rules/generate?year=2026&month=12", headers=headers)
+    by_date = {t["date"]: t for t in transactions(client, headers)}
+    # novembro (gerado antes) não muda; dezembro já sai com os dados novos
+    assert by_date["2026-11-05"]["description"] == "Aluguel"
+    assert by_date["2026-11-05"]["category_id"] == categories["Moradia"]
+    assert by_date["2026-12-05"]["description"] == "Aluguel apto"
+    assert by_date["2026-12-05"]["category_id"] == categories["Lazer"]
+
+
+def test_edit_rule_can_update_already_generated_classification(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    rule = create_rule(client, headers)
+    client.post("/recurring-rules/generate?year=2026&month=11", headers=headers)
+    client.post("/recurring-rules/generate?year=2026&month=12", headers=headers)
+    categories = {c["name"]: c["id"] for c in client.get("/categories", headers=headers).json()}
+    other_account = client.post("/accounts", json={"name": "Outra"}, headers=headers).json()["id"]
+    body = {k: v for k, v in rule.items() if k != "id"}
+
+    response = client.put(
+        f"/recurring-rules/{rule['id']}?apply_to_existing=true",
+        json={
+            **body,
+            "description": "Aluguel apto",
+            "category_id": categories["Lazer"],
+            "account_id": other_account,
+            "amount_cents": 180_000,
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    generated = transactions(client, headers)
+    assert len(generated) == 2
+    for transaction in generated:
+        assert transaction["description"] == "Aluguel apto"
+        assert transaction["category_id"] == categories["Lazer"]
+        assert transaction["account_id"] == other_account
+        assert transaction["amount_cents"] == 150_000  # valor antigo preservado no histórico
+
+
+def test_edit_rule_does_not_touch_other_transactions(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    rule = create_rule(client, headers)
+    categories = {c["name"]: c["id"] for c in client.get("/categories", headers=headers).json()}
+    manual = client.post(
+        "/transactions",
+        json={
+            "amount_cents": 999,
+            "date": "2026-12-01",
+            "type": "expense",
+            "description": "Avulso",
+            "account_id": rule["account_id"],
+            "category_id": categories["Moradia"],
+        },
+        headers=headers,
+    ).json()
+    body = {k: v for k, v in rule.items() if k != "id"}
+
+    client.put(
+        f"/recurring-rules/{rule['id']}?apply_to_existing=true",
+        json={**body, "category_id": categories["Lazer"]},
+        headers=headers,
+    )
+
+    untouched = next(t for t in transactions(client, headers) if t["id"] == manual["id"])
+    assert untouched["category_id"] == categories["Moradia"]
+
+
+def test_edit_rule_rejects_type_change(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    rule = create_rule(client, headers)
+    salary = next(
+        c["id"] for c in client.get("/categories", headers=headers).json() if c["type"] == "income"
+    )
+    body = {k: v for k, v in rule.items() if k != "id"}
+
+    response = client.put(
+        f"/recurring-rules/{rule['id']}",
+        json={**body, "type": "income", "category_id": salary},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
