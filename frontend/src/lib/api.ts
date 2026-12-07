@@ -4,6 +4,9 @@ import type {
   Category,
   CategoryExpense,
   GenerationResult,
+  ImportCommitRow,
+  ImportPreview,
+  ImportResult,
   MonthlySummary,
   RecurringRule,
   RecurringRuleInput,
@@ -68,11 +71,12 @@ interface RequestOptions {
   method?: string
   json?: unknown
   form?: Record<string, string>
+  multipart?: FormData
   authenticated?: boolean
 }
 
 async function send(path: string, options: RequestOptions = {}): Promise<Response> {
-  const { method = 'GET', json, form, authenticated = true } = options
+  const { method = 'GET', json, form, multipart, authenticated = true } = options
   const headers: Record<string, string> = {}
   let body: BodyInit | undefined
 
@@ -81,6 +85,8 @@ async function send(path: string, options: RequestOptions = {}): Promise<Respons
     body = JSON.stringify(json)
   } else if (form) {
     body = new URLSearchParams(form)
+  } else if (multipart) {
+    body = multipart // o navegador define o Content-Type com o boundary
   }
 
   const token = getToken()
@@ -180,6 +186,19 @@ export const api = {
   generateRecurring: (year: number, month: number) =>
     request<GenerationResult>(`/recurring-rules/generate${query({ year, month })}`, {
       method: 'POST',
+    }),
+
+  // importação de extrato (CSV)
+  previewImport: (accountId: number, file: File) => {
+    const data = new FormData()
+    data.append('account_id', String(accountId))
+    data.append('file', file)
+    return request<ImportPreview>('/imports/preview', { method: 'POST', multipart: data })
+  },
+  commitImport: (accountId: number, rows: ImportCommitRow[]) =>
+    request<ImportResult>('/imports/commit', {
+      method: 'POST',
+      json: { account_id: accountId, rows },
     }),
 
   // exportação (o token vai no cabeçalho, então o download passa por fetch)
