@@ -24,7 +24,7 @@ def upgrade() -> None:
     op.create_table('recurring_rules',
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('amount_cents', sa.Integer(), nullable=False),
-    sa.Column('type', sa.Enum('INCOME', 'EXPENSE', name='transactiontype'), nullable=False),
+    sa.Column('type', sa.Enum('INCOME', 'EXPENSE', name='transactiontype', native_enum=False), nullable=False),
     sa.Column('description', sa.String(length=255), nullable=True),
     sa.Column('day_of_month', sa.Integer(), nullable=False),
     sa.Column('start_date', sa.Date(), nullable=False),

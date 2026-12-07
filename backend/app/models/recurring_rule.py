@@ -12,7 +12,7 @@ class RecurringRule(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     amount_cents: Mapped[int]
-    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType))
+    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType, native_enum=False))
     description: Mapped[str | None] = mapped_column(String(255), default=None)
     day_of_month: Mapped[int]
     start_date: Mapped[dt.date]
