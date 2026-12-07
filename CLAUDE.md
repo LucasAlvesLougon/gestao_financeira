@@ -26,7 +26,7 @@ O repositório adota o **Git Flow Simplificado**:
 * **`develop`**: Linha principal de desenvolvimento e integração contínua.
 * **`feature/<nome-da-feature>`**: Criada a partir de `develop` para novas funcionalidades.
   * *Exemplo:* `feature/transactions-crud`, `feature/category-chart`, `feature/recurring-expenses`, `feature/export-csv`
-* **`hotfix/<nome-do-ajuste>`**: Criada a partir de `main` para correções críticas urgentes em produção.
+* **`hotfix/<nome-do-ajuste>`**: Criada a partir de `master` para correções críticas urgentes em produção.
   * *Exemplo:* `hotfix/balance-calculation-fix`, `hotfix/category-delete-cascade`
 
 ### Fluxo de Trabalho
