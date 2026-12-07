@@ -686,3 +686,12 @@ td select {
 .month-picker strong {
   white-space: nowrap;
 }
+
+/* ---- a vencer ---- */
+.upcoming {
+  border-style: dashed;
+}
+.upcoming-forecast {
+  margin: 0.75rem 0 0;
+  font-variant-numeric: tabular-nums;
+}

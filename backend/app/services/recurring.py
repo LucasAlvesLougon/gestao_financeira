@@ -1,6 +1,7 @@
 import datetime as dt
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import RecurringRule, Transaction
@@ -13,11 +14,10 @@ def occurrence_date(rule: RecurringRule, year: int, month: int) -> dt.date:
     return dt.date(year, month, min(rule.day_of_month, last_day.day))
 
 
-def generate_for_month(db: Session, user_id: int, year: int, month: int) -> int:
-    """Cria as transações que faltam para o mês. Idempotente.
-
-    Retorna quantas transações novas foram criadas.
-    """
+def pending_occurrences(
+    db: Session, user_id: int, year: int, month: int
+) -> list[tuple[RecurringRule, dt.date]]:
+    """Ocorrências do mês que ainda não viraram lançamento (de regras ativas)."""
     first_day, last_day = month_range(year, month)
     rules = db.scalars(
         select(RecurringRule).where(
@@ -27,7 +27,7 @@ def generate_for_month(db: Session, user_id: int, year: int, month: int) -> int:
         )
     ).all()
     if not rules:
-        return 0
+        return []
 
     existing = set(
         db.execute(
@@ -40,7 +40,7 @@ def generate_for_month(db: Session, user_id: int, year: int, month: int) -> int:
         ).all()
     )
 
-    created = 0
+    pending = []
     for rule in rules:
         when = occurrence_date(rule, year, month)
         if when < rule.start_date:
@@ -49,19 +49,56 @@ def generate_for_month(db: Session, user_id: int, year: int, month: int) -> int:
             continue
         if (rule.id, when) in existing:
             continue
-        db.add(
-            Transaction(
-                amount_cents=rule.amount_cents,
-                date=when,
-                type=rule.type,
-                description=rule.description,
-                account_id=rule.account_id,
-                category_id=rule.category_id,
-                user_id=user_id,
-                recurring_rule_id=rule.id,
-            )
-        )
-        created += 1
+        pending.append((rule, when))
+    return sorted(pending, key=lambda item: (item[1], item[0].id))
 
-    db.commit()
-    return created
+
+def generate_for_month(
+    db: Session, user_id: int, year: int, month: int, today: dt.date
+) -> int:
+    """Lança as ocorrências do mês que já venceram (data <= hoje). Idempotente.
+
+    Uma cobrança futura só vira lançamento quando a data chega: assim o saldo
+    mostra o que já aconteceu, e o que ainda vai cair aparece como "a vencer".
+    Retorna quantas transações novas foram criadas.
+
+    Duas gerações ao mesmo tempo (app aberto em duas abas, ou o StrictMode do
+    React em desenvolvimento) disputam as mesmas linhas. A restrição única
+    (recurring_rule_id, date) impede a duplicata; aqui o conflito é tratado:
+    desfaz, recalcula o que ainda falta e tenta de novo, em vez de virar erro 500.
+    """
+    for _attempt in range(3):
+        created = 0
+        for rule, when in pending_occurrences(db, user_id, year, month):
+            if when > today:
+                continue
+            db.add(
+                Transaction(
+                    amount_cents=rule.amount_cents,
+                    date=when,
+                    type=rule.type,
+                    description=rule.description,
+                    account_id=rule.account_id,
+                    category_id=rule.category_id,
+                    user_id=user_id,
+                    recurring_rule_id=rule.id,
+                )
+            )
+            created += 1
+        try:
+            db.commit()
+            return created
+        except IntegrityError:
+            db.rollback()
+    return 0
+
+
+def upcoming_for_month(
+    db: Session, user_id: int, year: int, month: int, today: dt.date
+) -> list[tuple[RecurringRule, dt.date]]:
+    """Ocorrências do mês que ainda vão cair (data > hoje). Não entram no saldo."""
+    return [
+        (rule, when)
+        for rule, when in pending_occurrences(db, user_id, year, month)
+        if when > today
+    ]

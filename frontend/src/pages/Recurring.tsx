@@ -293,7 +293,7 @@ export default function Recurring() {
       setNotice(
         result.created > 0
           ? 'Recorrente criada e lançada neste mês.'
-          : 'Recorrente criada. Ela será lançada a partir do mês em que começa.',
+          : 'Recorrente criada. Ela entra no extrato na data de cada vencimento.',
       )
     },
     onSettled: refreshAll,
@@ -378,8 +378,8 @@ export default function Recurring() {
           </div>
         </div>
         <p className="muted">
-          O mês atual é lançado sozinho ao abrir o app. Use “Lançar mês” para meses anteriores;
-          nada é duplicado.
+          Cada recorrente entra no extrato quando a data dela chega (ao abrir o app); até lá ela
+          aparece em “A vencer”, no Resumo. Use “Lançar mês” para meses anteriores; nada é duplicado.
         </p>
 
         {notice && (

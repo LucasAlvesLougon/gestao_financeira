@@ -156,3 +156,13 @@ export interface DebtPaymentInput {
   category_id: number | null
   description: string | null
 }
+
+export interface UpcomingItem {
+  rule_id: number
+  description: string | null
+  type: TransactionType
+  amount_cents: number
+  date: string
+  category_id: number
+  account_id: number
+}

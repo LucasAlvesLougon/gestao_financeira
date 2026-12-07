@@ -16,6 +16,7 @@ import type {
   Transaction,
   TransactionInput,
   TransactionType,
+  UpcomingItem,
   User,
 } from '../types'
 
@@ -199,6 +200,8 @@ export const api = {
     ),
   deleteRecurringRule: (id: number) =>
     request<void>(`/recurring-rules/${id}`, { method: 'DELETE' }),
+  upcomingRecurring: (year: number, month: number) =>
+    request<UpcomingItem[]>(`/recurring-rules/upcoming${query({ year, month })}`),
   generateRecurring: (year: number, month: number) =>
     request<GenerationResult>(`/recurring-rules/generate${query({ year, month })}`, {
       method: 'POST',

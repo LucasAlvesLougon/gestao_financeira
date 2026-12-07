@@ -25,7 +25,7 @@ uv run uvicorn app.main:app --reload
 | Contas | `/accounts` (CRUD) |
 | Categorias | `/categories` (CRUD; cada usuário recebe um conjunto padrão no cadastro) |
 | Transações | `/transactions` (CRUD; filtros `start` e `end`), `POST /transactions/bulk-delete`, `PATCH /transactions/bulk` |
-| Recorrentes | `/recurring-rules` (CRUD; `PUT ...?apply_to_existing=true` também reclassifica o que já foi gerado) e `POST /recurring-rules/generate?year=&month=` |
+| Recorrentes | `/recurring-rules` (CRUD; `PUT ...?apply_to_existing=true` também reclassifica o que já foi gerado) `POST /recurring-rules/generate?year=&month=` (só datas já vencidas) e `GET /recurring-rules/upcoming` |
 | Relatórios | `GET /reports/balance`, `/reports/monthly-summary`, `/reports/monthly-history?months=`, `/reports/expenses-by-category` |
 | Exportação | `GET /export/transactions.csv?start=&end=` |
 | Importação | `POST /imports/preview` (arquivo CSV + `account_id`), `POST /imports/commit` |
@@ -105,8 +105,8 @@ Limitações conhecidas:
 - as migrações rodam na inicialização. Com várias réplicas, rode-as em uma etapa separada;
 - não há backup automático do banco: configure o do provedor ou um `pg_dump` agendado;
 - o token não pode ser revogado antes de expirar (não há logout no servidor);
-- as despesas recorrentes são geradas sob demanda por `POST /recurring-rules/generate`,
-  não por um agendador;
+- as despesas recorrentes são geradas sob demanda por `POST /recurring-rules/generate`
+  (o frontend chama ao abrir), não por um agendador; só entram as datas já vencidas;
 - dívidas não calculam juros: se o saldo devedor crescer, edite o valor total;
 - a importação reconhece formatos pelo cabeçalho; se um banco mudar o CSV, pode ser preciso ajustar
   `app/services/importer.py`.

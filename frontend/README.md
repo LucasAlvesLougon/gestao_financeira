@@ -3,7 +3,7 @@
 Aplicação web (React 19 + TypeScript + Vite) que consome a API do `backend/`.
 
 ## Telas
-- **Resumo:** lançamento rápido, saldo total, receitas/despesas/saldo do mês, evolução dos últimos 6 meses, despesas por categoria e saldo por conta.
+- **Resumo:** lançamento rápido, saldo total, receitas/despesas/saldo do mês, recorrentes a vencer, evolução dos últimos 6 meses, despesas por categoria e saldo por conta.
 - **Lançamentos:** extrato do mês com edição, exclusão, exportação e **importação** de CSV. Dá para
   marcar vários (ou todos do mês) e, de uma vez, trocar a categoria, mover de conta ou excluir.
 - **Importar extrato:** envia o CSV do banco (fatura ou extrato Nubank, ou genérico), revisa a
@@ -21,7 +21,10 @@ O campo de valor funciona como o de um caixa eletrônico: digitar `1050` resulta
 despesa repetida é **valor + Enter**. Depois de lançar, o foco volta para o campo de valor.
 
 ## Recorrentes
-Ao abrir o app logado, as recorrentes do **mês atual** são lançadas automaticamente.
+Ao abrir o app logado, as recorrentes do mês atual **que já venceram** são lançadas
+automaticamente. Uma cobrança futura (ex.: internet no dia 23, hoje sendo dia 7) só vira lançamento
+quando a data chega; até lá aparece no Resumo, no cartão **"A vencer"**, com o saldo previsto do mês,
+sem entrar no saldo.
 Uma recorrente pode ser editada (o tipo despesa/receita é fixo). Por padrão, a nova descrição,
 categoria e conta também são aplicadas aos lançamentos que ela já gerou; valores e datas antigos
 nunca mudam, para um reajuste não reescrever o que já foi pago. Ao criar uma

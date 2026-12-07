@@ -275,3 +275,131 @@ def test_edit_rule_rejects_type_change(client, auth_headers):
     )
 
     assert response.status_code == 422
+
+
+# --- vencimentos futuros ---------------------------------------------------
+
+import pytest
+
+from app.dependencies import get_today
+from app.main import app as fastapi_app
+
+
+@pytest.fixture
+def today_is():
+    """Fixa a data de "hoje" vista pela API."""
+
+    def _set(day: dt.date):
+        fastapi_app.dependency_overrides[get_today] = lambda: day
+
+    yield _set
+    fastapi_app.dependency_overrides.pop(get_today, None)
+
+
+def test_future_occurrence_is_not_generated_before_its_date(client, auth_headers, today_is):
+    # O caso real: internet todo dia 23, começando em 23/12, e hoje é 07/12.
+    headers = auth_headers("a@example.com")
+    create_rule(client, headers, description="Internet", day_of_month=23, start_date="2026-12-23")
+
+    today_is(dt.date(2026, 12, 7))
+    early = client.post("/recurring-rules/generate", headers=headers).json()
+    assert early == {"year": 2026, "month": 12, "created": 0}
+    assert transactions(client, headers) == []
+    balance = client.get("/reports/balance", headers=headers).json()
+    assert balance["total_balance_cents"] == 0  # nada saiu do saldo ainda
+
+    today_is(dt.date(2026, 12, 23))
+    on_time = client.post("/recurring-rules/generate", headers=headers).json()
+    assert on_time["created"] == 1
+    [transaction] = transactions(client, headers)
+    assert transaction["date"] == "2026-12-23"
+
+
+def test_upcoming_lists_what_is_still_due_this_month(client, auth_headers, today_is):
+    headers = auth_headers("a@example.com")
+    create_rule(client, headers, description="Aluguel", day_of_month=5, start_date="2026-11-01")
+    create_rule(client, headers, description="Internet", day_of_month=23, start_date="2026-12-23")
+    create_rule(client, headers, description="Pausada", day_of_month=20, active=False)
+    today_is(dt.date(2026, 12, 7))
+    client.post("/recurring-rules/generate", headers=headers)  # lança o aluguel do dia 5
+
+    upcoming = client.get("/recurring-rules/upcoming", headers=headers).json()
+
+    assert [(u["description"], u["date"], u["amount_cents"]) for u in upcoming] == [
+        ("Internet", "2026-12-23", 150_000)
+    ]
+    # O aluguel (já lançado) e a regra pausada não aparecem como "a vencer".
+
+
+def test_upcoming_for_past_and_future_months(client, auth_headers, today_is):
+    headers = auth_headers("a@example.com")
+    create_rule(client, headers, description="Aluguel", day_of_month=5, start_date="2026-01-01")
+    today_is(dt.date(2026, 12, 7))
+
+    past = client.get("/recurring-rules/upcoming?year=2026&month=11", headers=headers).json()
+    future = client.get("/recurring-rules/upcoming?year=2027&month=1", headers=headers).json()
+
+    assert past == []  # mês que já passou não tem nada "a vencer"
+    assert [u["date"] for u in future] == ["2027-01-05"]
+
+
+def test_generate_for_a_future_month_creates_nothing(client, auth_headers, today_is):
+    headers = auth_headers("a@example.com")
+    create_rule(client, headers, day_of_month=5, start_date="2026-01-01")
+    today_is(dt.date(2026, 12, 7))
+
+    result = client.post("/recurring-rules/generate?year=2027&month=1", headers=headers).json()
+
+    assert result["created"] == 0
+    assert transactions(client, headers) == []
+
+
+def test_upcoming_is_isolated_and_requires_auth(client, auth_headers, today_is):
+    headers_a = auth_headers("a@example.com")
+    headers_b = auth_headers("b@example.com")
+    create_rule(client, headers_a, day_of_month=23, start_date="2026-12-01")
+    today_is(dt.date(2026, 12, 7))
+
+    assert client.get("/recurring-rules/upcoming", headers=headers_b).json() == []
+    assert client.get("/recurring-rules/upcoming").status_code == 401
+
+
+def test_concurrent_generation_does_not_fail_or_duplicate(client, auth_headers, today_is, monkeypatch):
+    """Simula outra requisição lançando a mesma ocorrência no meio desta."""
+    import app.services.recurring as recurring
+    from app.models import Transaction
+
+    headers = auth_headers("a@example.com")
+    rule = create_rule(client, headers, description="Aluguel", day_of_month=5, start_date="2026-11-01")
+    today_is(dt.date(2026, 12, 7))
+
+    original = recurring.pending_occurrences
+    calls = {"n": 0}
+
+    def racing(db, user_id, year, month):
+        pending = original(db, user_id, year, month)
+        calls["n"] += 1
+        if calls["n"] == 1:
+            # "Outra aba" grava a mesma ocorrência e confirma antes desta.
+            db.add(
+                Transaction(
+                    amount_cents=rule["amount_cents"],
+                    date=dt.date(2026, 12, 5),
+                    type="expense",
+                    description="Aluguel",
+                    account_id=rule["account_id"],
+                    category_id=rule["category_id"],
+                    user_id=user_id,
+                    recurring_rule_id=rule["id"],
+                )
+            )
+            db.commit()
+        return pending
+
+    monkeypatch.setattr(recurring, "pending_occurrences", racing)
+
+    response = client.post("/recurring-rules/generate", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["created"] == 0  # a outra "aba" já tinha lançado
+    assert [t["date"] for t in transactions(client, headers)] == ["2026-12-05"]

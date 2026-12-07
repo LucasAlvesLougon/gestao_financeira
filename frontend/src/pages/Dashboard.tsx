@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import MonthPicker from '../components/MonthPicker'
 import TransactionForm from '../components/TransactionForm'
+import UpcomingCard from '../components/UpcomingCard'
 import { currentMonth, monthRange } from '../lib/dates'
 import { api } from '../lib/api'
 import { formatBRL } from '../lib/money'
@@ -50,6 +51,11 @@ export default function Dashboard() {
     queryFn: () => api.monthlyHistory(month.year, month.month, HISTORY_MONTHS),
   })
 
+  const upcoming = useQuery({
+    queryKey: ['upcoming', month.year, month.month],
+    queryFn: () => api.upcomingRecurring(month.year, month.month),
+  })
+
   const create = useMutation({
     mutationFn: (input: TransactionInput) => api.createTransaction(input),
     onSuccess: refresh,
@@ -93,6 +99,15 @@ export default function Dashboard() {
         <Stat label="Despesas do mês" cents={summary.data?.expense_cents} tone="negative" />
         <Stat label="Saldo do mês" cents={summary.data?.balance_cents} tone={tone(summary.data?.balance_cents)} />
       </div>
+
+      {upcoming.data && categories.data && (
+        <UpcomingCard
+          items={upcoming.data}
+          categories={categories.data}
+          month={month}
+          monthBalanceCents={summary.data?.balance_cents}
+        />
+      )}
 
       <section className="card" aria-labelledby="history-title">
         <h2 id="history-title">Evolução dos últimos {HISTORY_MONTHS} meses (R$)</h2>
