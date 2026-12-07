@@ -6,30 +6,33 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Planejamento e Especificação Técnica
-* **Última Atualização:** 2026-09-03
+* **Estado:** Desenvolvimento do backend (hardening e preparação de deploy concluídos; publicação pendente)
+* **Última Atualização:** 2026-12-07
 
 ---
 
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Definição da stack tecnológica (Frontend com biblioteca de gráficos, Backend, Banco de dados)
-- [ ] Modelagem do banco de dados (tabelas `users`, `accounts`, `categories`, `transactions`, `recurring_rules`)
-- [ ] Implementação de autenticação segura e isolamento de tenant por `user_id`
-- [ ] Criação dos endpoints CRUD de transações, contas e categorias
-- [ ] Implementação de agregadores de balanço mensal e saldo acumulado
-- [ ] Criação do componente de lançamento rápido de transações (Fast-Input UX)
-- [ ] Construção do dashboard com gráficos de despesas por categoria e evolução mensal
-- [ ] Módulo de exportação de extrato para CSV
-- [ ] Testes unitários para regras financeiras e cálculos de saldo
-- [ ] Deploy da aplicação em ambiente de produção
+- [ ] Publicar o backend (escolher hospedagem, criar o banco PostgreSQL, configurar variáveis, URL pública)
+- [ ] Definição da stack do frontend (gráficos)
+- [ ] Componente de lançamento rápido de transações (Fast-Input UX)
+- [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
 
 ### Em Andamento
-- [ ] Estruturação inicial da documentação e padrões de projeto
+- [ ] Merge de `feature/hardening-deploy` em `develop`
 
 ### Concluído
-- [x] Criação da estratégia e documentação base (`AGENT.md`, `context.md`, `memory.md`)
+- [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
+- [x] Stack do backend e setup (FastAPI, SQLAlchemy, Alembic, pytest, uv)
+- [x] Modelagem das tabelas `users`, `accounts`, `categories`, `transactions` e migração inicial
+- [x] Autenticação (cadastro, login JWT, `/auth/me`) e isolamento por `user_id`
+- [x] CRUD de contas, categorias (com padrão no cadastro) e transações
+- [x] Agregadores de saldo, resumo mensal e despesas por categoria
+- [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
+- [x] Exportação do extrato em CSV
+- [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (64 testes)
 
 ---
 
@@ -46,10 +49,39 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Decisão:** Python + FastAPI, SQLAlchemy 2.x + Alembic, SQLite no início (PostgreSQL no deploy), Pydantic v2, pytest + httpx, JWT + hash de senha.
 * **Método:** O usuário digita todo o código do backend para aprender; o agente explica, mostra código de referência no chat e revisa, sem escrever nos arquivos do backend.
 * **Consequência:** Desenvolvimento mais lento, mas com aprendizado ativo. Uma feature branch por etapa.
+* **Status:** O método foi substituído pelo ADR-003; a stack segue valendo.
+
+### [ADR-003] Agente autorizado a escrever código e documentação
+* **Data:** 2026-12-07
+* **Contexto:** Até a Etapa 4 (auth, contas e categorias) o usuário digitou o backend para aprender (ADR-002).
+* **Decisão:** A partir de agora o agente pode criar e editar código (backend, testes, migrações) e toda a documentação do projeto. Mantêm-se Git Flow, Conventional Commits e testes para cada regra financeira.
+* **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes. O usuário autorizou o agente a rodar `git commit`, merge em `develop` e `git push` das branches de feature; o merge em `main` segue com o usuário.
 
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Hardening e preparação de deploy
+* Etapa 9 (parte técnica) concluída: configuração por variáveis de ambiente (`ENVIRONMENT`, `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`); em produção a aplicação recusa subir com chave fraca. CORS restrito, `/docs` desligado em produção, `/health/ready`, limite de tentativas de login (429, em memória), `Dockerfile`, `docker-compose.yml` com PostgreSQL e `.env.example`. Documentação em `backend/README.md`. 64 testes passando.
+* Corrigido antes do deploy: as migrações criariam o tipo enum `transactiontype` três vezes no PostgreSQL (erro "type already exists"). Passou-se a `native_enum=False` (coluna VARCHAR, igual ao SQLite). SQL gerado para PostgreSQL conferido offline.
+* **Não verificado neste ambiente:** não havia Docker nem PostgreSQL; o build da imagem e a execução real no PostgreSQL ainda precisam ser testados. `pytest` e `httpx2` foram movidos para o grupo de desenvolvimento.
+
+### [2026-12-07] — Exportação CSV
+* Etapa 8 concluída: `GET /export/transactions.csv?start=&end=`. Formato pt-BR para Excel: separador `;`, vírgula decimal, datas `dd/mm/aaaa`, UTF-8 com BOM, valor com sinal (despesa negativa) calculado só com inteiros. Células de texto iniciadas por `=`, `+`, `-` ou `@` recebem um `'` na frente (proteção contra injeção de fórmula em planilhas). As linhas são lidas antes de iniciar o streaming, porque a sessão do banco fecha ao fim da rota. 51 testes passando.
+
+### [2026-12-07] — Despesas recorrentes
+* Etapa 7 concluída: CRUD de `/recurring-rules` e `POST /recurring-rules/generate?year=&month=`. A transação gerada guarda `recurring_rule_id`, e a restrição única (`recurring_rule_id`, `date`) garante a idempotência. Dia 31 em mês curto cai no último dia; respeita `start_date`, `end_date` e `active`. Excluir a regra mantém as transações já geradas. Conta ou categoria com regra não pode ser excluída (409).
+* Alembic passou a usar `render_as_batch=True` por causa do SQLite. Migração `1f346ffe2997` testada (upgrade, downgrade, upgrade e `alembic check` sem diferenças). 43 testes passando.
+
+### [2026-12-07] — Transações e agregadores
+* Etapa 5 concluída: CRUD de transações (valor inteiro positivo, conta e categoria do próprio usuário, tipo coerente, filtro por período) e bloqueio de exclusão de conta/categoria com transações (409).
+* Etapa 6 concluída: `GET /reports/balance` (saldo por conta e total), `/reports/monthly-summary` (receitas, despesas e saldo do mês) e `/reports/expenses-by-category`. Somas feitas no banco com `SUM` sobre inteiros em centavos, sempre filtradas por `user_id`. 32 testes passando.
+
+### [2026-12-07] — Categorias e mudança de método
+* Concluído o CRUD de categorias com categorias padrão no cadastro (17 testes passando). Iniciada a Etapa 5 (transações). Agente autorizado a escrever código (ADR-003).
+
+### [2026-12-02] — Base do Backend
+* Concluídos: setup, modelos e migração inicial, autenticação (cadastro, login JWT, `/auth/me`) e CRUD de contas com testes de isolamento (14 testes passando).
 
 ### [2026-09-03] — Definição de Governança
 * Estruturados os arquivos base, regras de Git Flow e mapeamento de escopo do MVP.
@@ -57,4 +89,6 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 5. Problemas Conhecidos e Aprendizados
-*(Preencher conforme o desenvolvimento avançar)*
+* Enum nativo do PostgreSQL compartilhado entre tabelas quebra a migração inicial; usar `native_enum=False` mantém SQLite e PostgreSQL iguais.
+* O SQLite não altera restrições com `ALTER TABLE`; o Alembic precisa de `render_as_batch=True`.
+* Limite de login em memória não é global entre réplicas; revisar se o deploy tiver mais de uma instância.

@@ -11,11 +11,16 @@ dependencies = [
     "alembic>=1.20.1",
     "email-validator>=2.4.0",
     "fastapi>=0.165.0",
-    "httpx2>=2.17.0",
+    "psycopg[binary]>=3.3.9",
     "pwdlib[argon2]>=0.4.2",
     "pyjwt>=2.15.1",
-    "pytest>=9.2.0",
     "python-multipart>=0.0.34",
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
 ]
