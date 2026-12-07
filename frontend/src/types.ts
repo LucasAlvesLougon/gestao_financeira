@@ -23,6 +23,7 @@ export interface Transaction {
   category_id: number
   recurring_rule_id: number | null
   external_id: string | null
+  debt_id: number | null
 }
 
 export interface TransactionInput {
@@ -117,4 +118,41 @@ export interface ImportCommitRow {
 export interface ImportResult {
   created: number
   skipped_duplicates: number
+}
+
+export type DebtStatus = 'active' | 'overdue' | 'paid'
+
+export interface Debt {
+  id: number
+  name: string
+  creditor: string | null
+  total_cents: number
+  paid_before_cents: number
+  start_date: string
+  target_date: string | null
+  paid_cents: number
+  remaining_cents: number
+  progress_bp: number // 10000 = 100%
+  payments_count: number
+  last_payment_date: string | null
+  months_left: number | null
+  suggested_monthly_cents: number | null
+  status: DebtStatus
+}
+
+export interface DebtInput {
+  name: string
+  creditor: string | null
+  total_cents: number
+  paid_before_cents: number
+  start_date: string
+  target_date: string | null
+}
+
+export interface DebtPaymentInput {
+  amount_cents: number
+  date: string
+  account_id: number
+  category_id: number | null
+  description: string | null
 }
