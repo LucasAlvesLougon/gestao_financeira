@@ -14,22 +14,24 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Definição da stack do frontend (backend já definido no ADR-002; Frontend com biblioteca de gráficos, Backend, Banco de dados)
-- [ ] Modelagem do banco de dados (tabelas `users`, `accounts`, `categories`, `transactions`, `recurring_rules`)
-- [ ] Implementação de autenticação segura e isolamento de tenant por `user_id`
-- [ ] Criação dos endpoints CRUD de transações, contas e categorias
-- [ ] Implementação de agregadores de balanço mensal e saldo acumulado
-- [ ] Criação do componente de lançamento rápido de transações (Fast-Input UX)
-- [ ] Construção do dashboard com gráficos de despesas por categoria e evolução mensal
+- [ ] Despesas recorrentes simples (tabela `recurring_rules`, geração mensal idempotente)
 - [ ] Módulo de exportação de extrato para CSV
-- [ ] Testes unitários para regras financeiras e cálculos de saldo
-- [ ] Deploy da aplicação em ambiente de produção
+- [ ] Hardening e deploy (CORS, variáveis de ambiente, Docker, PostgreSQL, URL pública)
+- [ ] Definição da stack do frontend (gráficos)
+- [ ] Componente de lançamento rápido de transações (Fast-Input UX)
+- [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
 
 ### Em Andamento
-- [ ] Estruturação inicial da documentação e padrões de projeto
+- [ ] Merge de `feature/dashboard-aggregates` em `develop`
 
 ### Concluído
-- [x] Criação da estratégia e documentação base (`AGENT.md`, `context.md`, `memory.md`)
+- [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
+- [x] Stack do backend e setup (FastAPI, SQLAlchemy, Alembic, pytest, uv)
+- [x] Modelagem das tabelas `users`, `accounts`, `categories`, `transactions` e migração inicial
+- [x] Autenticação (cadastro, login JWT, `/auth/me`) e isolamento por `user_id`
+- [x] CRUD de contas, categorias (com padrão no cadastro) e transações
+- [x] Agregadores de saldo, resumo mensal e despesas por categoria
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (32 testes)
 
 ---
 
@@ -52,7 +54,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Data:** 2026-12-07
 * **Contexto:** Até a Etapa 4 (auth, contas e categorias) o usuário digitou o backend para aprender (ADR-002).
 * **Decisão:** A partir de agora o agente pode criar e editar código (backend, testes, migrações) e toda a documentação do projeto. Mantêm-se Git Flow, Conventional Commits e testes para cada regra financeira.
-* **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes, e `git commit`, `git push` e merges seguem com o usuário, salvo pedido explícito.
+* **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes. O usuário autorizou o agente a rodar `git commit`, merge em `develop` e `git push` das branches de feature; o merge em `master` segue com o usuário.
 
 ---
 
