@@ -30,11 +30,12 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
 - [x] Frontend: login/cadastro, resumo com gráfico, lançamento rápido, extrato com edição/exclusão/CSV, contas e categorias (21 testes)
+- [x] Seleção múltipla nos lançamentos: excluir, trocar categoria e mover de conta em lote
 - [x] Importação de extrato CSV (fatura e conta Nubank, genérico) com prévia e deduplicação
 - [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (114 testes no backend, 21 no frontend)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (123 testes no backend, 25 no frontend)
 
 ---
 
@@ -78,6 +79,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Ações em lote nos lançamentos
+* Pedido do usuário: apagar de uma vez (ex.: uma importação de teste) e corrigir os botões Editar/Excluir cortados.
+* Backend: `POST /transactions/bulk-delete` e `PATCH /transactions/bulk` (categoria e/ou conta). Tudo ou nada: se algum ID não for do usuário, responde 404 e não altera nada. Categoria precisa ser do mesmo tipo de todos os selecionados; mover lançamentos importados para uma conta que já tem a mesma linha responde 409.
+* Frontend: caixa de seleção por linha, "selecionar todos do mês" (com estado parcial) e barra de ações com contagem e total. Com despesas e receitas misturadas, a troca de categoria fica bloqueada.
+* Causa dos botões cortados: a classe `.actions` (display: inline-flex) estava na própria `<td>`, que deixava de se comportar como célula; somado à descrição sem quebra de linha, Valor e ações saíam da área visível. Agora os botões ficam num `div` interno e a descrição quebra linha.
+* Decisão do usuário (2026-12-07): manter as despesas na data da compra (não na data de vencimento da fatura).
 
 ### [2026-12-07] — Importação de CSV e dívidas
 * Importação (ADR-005): `POST /imports/preview` e `/imports/commit`, tela "Importar extrato" com prévia editável. A fatura real do usuário revelou que o Nubank usa vírgula decimal e aspas (`"1.234,56"`, pagamento como `"- 2.000,00"`), diferente do suposto inicialmente; o leitor já tratava, e o formato real virou teste.
@@ -127,3 +135,5 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * Limite de login em memória não é global entre réplicas; revisar se o deploy tiver mais de uma instância.
 * `.sr-only` (position: absolute) dentro de um contêiner com `overflow` só é cortado se o contêiner tiver `position`; tabelas ignoram `width: 1px`. Ambos alargavam a página no celular.
 * Itens de grid têm `min-width: auto`: uma tabela larga estica o card inteiro; usar `min-width: 0` nos filhos.
+* Nunca aplicar `display: flex` numa `<td>`: ela deixa de ser célula. Alinhar o conteúdo com um `div` interno.
+* Excluir um lançamento gerado por recorrente no mês atual não impede que a geração automática o recrie ao abrir o app (pendente).

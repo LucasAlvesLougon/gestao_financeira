@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import BulkBar from '../components/BulkBar'
 import MonthPicker from '../components/MonthPicker'
 import TransactionForm from '../components/TransactionForm'
 import { api, ApiError } from '../lib/api'
 import { currentMonth, formatDateBR, monthRange } from '../lib/dates'
+import type { YearMonth } from '../lib/dates'
 import { formatBRL } from '../lib/money'
 import { useAccounts, useCategories, useRefreshFinance } from '../lib/queries'
 import type { Account, Category, Transaction, TransactionInput } from '../types'
@@ -47,11 +49,18 @@ function EditDialog({
   )
 }
 
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof ApiError ? err.message : fallback
+}
+
 export default function Transactions() {
   const [month, setMonth] = useState(currentMonth)
   const { start, end } = monthRange(month)
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set())
+  const selectAllRef = useRef<HTMLInputElement>(null)
   const refresh = useRefreshFinance()
 
   const accounts = useAccounts()
@@ -70,6 +79,35 @@ export default function Transactions() {
     [categories.data],
   )
 
+  // A seleção só considera o que está na tela (um lançamento excluído some dela).
+  const rows = list.data ?? []
+  const selected = rows.filter((transaction) => selectedIds.has(transaction.id))
+  const allSelected = rows.length > 0 && selected.length === rows.length
+  const someSelected = selected.length > 0 && !allSelected
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someSelected
+  }, [someSelected])
+
+  function changeMonth(next: YearMonth) {
+    setMonth(next)
+    setSelectedIds(new Set())
+    setNotice(null)
+  }
+
+  function toggle(id: number, checked: boolean) {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      if (checked) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
+  function toggleAll() {
+    setSelectedIds(allSelected ? new Set() : new Set(rows.map((transaction) => transaction.id)))
+  }
+
   const update = useMutation({
     mutationFn: ({ id, input }: { id: number; input: TransactionInput }) =>
       api.updateTransaction(id, input),
@@ -78,7 +116,26 @@ export default function Transactions() {
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteTransaction(id),
     onSuccess: refresh,
-    onError: (err) => setMessage(err instanceof ApiError ? err.message : 'Não foi possível excluir.'),
+    onError: (err) => setMessage(errorText(err, 'Não foi possível excluir.')),
+  })
+  const bulkDelete = useMutation({
+    mutationFn: (ids: number[]) => api.bulkDeleteTransactions(ids),
+    onSuccess: (result) => {
+      setSelectedIds(new Set())
+      setNotice(`${result.affected} lançamento(s) excluído(s).`)
+    },
+    onError: (err) => setMessage(errorText(err, 'Não foi possível excluir.')),
+    onSettled: refresh,
+  })
+  const bulkUpdate = useMutation({
+    mutationFn: (changes: { category_id?: number; account_id?: number }) =>
+      api.bulkUpdateTransactions(
+        selected.map((transaction) => transaction.id),
+        changes,
+      ),
+    onSuccess: (result) => setNotice(`${result.affected} lançamento(s) atualizado(s).`),
+    onError: (err) => setMessage(errorText(err, 'Não foi possível atualizar.')),
+    onSettled: refresh,
   })
 
   async function exportCsv() {
@@ -92,7 +149,7 @@ export default function Transactions() {
       link.click()
       URL.revokeObjectURL(url)
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Não foi possível exportar.')
+      setMessage(errorText(err, 'Não foi possível exportar.'))
     }
   }
 
@@ -103,11 +160,20 @@ export default function Transactions() {
     }
   }
 
+  function confirmBulkDelete() {
+    const count = selected.length
+    if (window.confirm(`Excluir ${count} lançamento(s)? Essa ação não pode ser desfeita.`)) {
+      setMessage(null)
+      setNotice(null)
+      bulkDelete.mutate(selected.map((transaction) => transaction.id))
+    }
+  }
+
   return (
     <section className="card" aria-labelledby="tx-title">
       <div className="section-head">
         <h2 id="tx-title">Lançamentos</h2>
-        <MonthPicker value={month} onChange={setMonth} />
+        <MonthPicker value={month} onChange={changeMonth} />
         <div className="actions">
           <Link className="button-link" to="/import">
             Importar CSV
@@ -123,6 +189,11 @@ export default function Transactions() {
           {message}
         </p>
       )}
+      {notice && (
+        <p role="status" className="saved">
+          {notice}
+        </p>
+      )}
       {list.isError && (
         <p role="alert" className="error">
           Não foi possível carregar os lançamentos.
@@ -136,27 +207,62 @@ export default function Transactions() {
         </p>
       )}
 
-      {list.data && list.data.length > 0 && (
+      {selected.length > 0 && accounts.data && categories.data && (
+        <BulkBar
+          selected={selected}
+          accounts={accounts.data}
+          categories={categories.data}
+          busy={bulkDelete.isPending || bulkUpdate.isPending}
+          onApply={(changes) => {
+            setMessage(null)
+            setNotice(null)
+            bulkUpdate.mutate(changes)
+          }}
+          onDelete={confirmBulkDelete}
+          onClear={() => setSelectedIds(new Set())}
+        />
+      )}
+
+      {rows.length > 0 && (
         <div className="table-wrap">
-          <table>
+          <table className="tx-table">
             <thead>
               <tr>
+                <th className="check-cell">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    aria-label={`Selecionar todos os ${rows.length} lançamentos do mês`}
+                    checked={allSelected}
+                    onChange={toggleAll}
+                  />
+                </th>
                 <th>Data</th>
                 <th>Descrição</th>
                 <th>Categoria</th>
                 <th>Conta</th>
                 <th className="num">Valor</th>
-                <th>
+                <th className="actions-cell">
                   <span className="sr-only">Ações</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((transaction) => {
+              {rows.map((transaction) => {
                 const category = categoryById.get(transaction.category_id)
                 const signed = transaction.type === 'income' ? transaction.amount_cents : -transaction.amount_cents
+                const isSelected = selectedIds.has(transaction.id)
+                const label = transaction.description ?? category?.name ?? 'lançamento'
                 return (
-                  <tr key={transaction.id}>
+                  <tr key={transaction.id} className={isSelected ? 'selected' : undefined}>
+                    <td className="check-cell">
+                      <input
+                        type="checkbox"
+                        aria-label={`Selecionar ${label} de ${formatDateBR(transaction.date)}`}
+                        checked={isSelected}
+                        onChange={(e) => toggle(transaction.id, e.target.checked)}
+                      />
+                    </td>
                     <td>{formatDateBR(transaction.date)}</td>
                     <td>
                       {transaction.description ?? <span className="muted">—</span>}
@@ -170,13 +276,25 @@ export default function Transactions() {
                     </td>
                     <td>{accountName.get(transaction.account_id) ?? '—'}</td>
                     <td className={`num ${signed > 0 ? 'positive' : 'negative'}`}>{formatBRL(signed)}</td>
-                    <td className="actions">
-                      <button type="button" className="link-button" onClick={() => setEditing(transaction)}>
-                        Editar
-                      </button>
-                      <button type="button" className="link-button danger" onClick={() => confirmDelete(transaction)}>
-                        Excluir
-                      </button>
+                    <td className="actions-cell">
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="btn-small"
+                          aria-label={`Editar ${label}`}
+                          onClick={() => setEditing(transaction)}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-small btn-danger"
+                          aria-label={`Excluir ${label}`}
+                          onClick={() => confirmDelete(transaction)}
+                        >
+                          Excluir
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 )
