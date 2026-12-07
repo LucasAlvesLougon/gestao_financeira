@@ -26,3 +26,4 @@ class TransactionRead(BaseModel):
     category_id: int
     recurring_rule_id: int | None = None
     external_id: str | None = None
+    debt_id: int | None = None

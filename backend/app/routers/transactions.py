@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Transaction, User
+from app.models.enums import TransactionType
 from app.routers.accounts import get_owned_account
 from app.routers.categories import get_owned_category
 from app.schemas.recurring_rule import RecurringRuleCreate
@@ -77,6 +78,11 @@ def update_transaction(
 ):
     transaction = get_owned_transaction(db, transaction_id, user)
     validate_references(db, data, user)
+    if transaction.debt_id is not None and data.type != TransactionType.EXPENSE:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Este lançamento é o pagamento de uma dívida e precisa continuar como despesa",
+        )
     for field, value in data.model_dump().items():
         setattr(transaction, field, value)
     db.commit()

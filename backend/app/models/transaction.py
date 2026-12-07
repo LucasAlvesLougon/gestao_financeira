@@ -30,3 +30,7 @@ class Transaction(Base):
         ForeignKey("recurring_rules.id"), default=None, index=True
     )
     external_id: Mapped[str | None] = mapped_column(String(80), default=None)
+    # Preenchido quando o lançamento é o pagamento de uma dívida.
+    debt_id: Mapped[int | None] = mapped_column(
+        ForeignKey("debts.id"), default=None, index=True
+    )
