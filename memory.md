@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (hardening e preparação de deploy concluídos; publicação pendente)
+* **Estado:** Desenvolvimento do backend (frontend base concluído; publicação pendente)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -15,12 +15,12 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ### A Fazer (Sprint Atual / Próximos Passos)
 - [ ] Publicar o backend (escolher hospedagem, criar o banco PostgreSQL, configurar variáveis, URL pública)
-- [ ] Definição da stack do frontend (gráficos)
-- [ ] Componente de lançamento rápido de transações (Fast-Input UX)
-- [ ] Dashboard com gráficos de despesas por categoria e evolução mensal
+- [ ] Tela de despesas recorrentes no frontend
+- [ ] Gráfico de evolução mensal (hoje só há despesas por categoria)
+- [ ] Deploy do frontend (build com `VITE_API_URL`)
 
 ### Em Andamento
-- [ ] Merge de `feature/hardening-deploy` em `develop`
+- [ ] Merge de `feature/frontend-foundation` em `develop`
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -31,6 +31,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Agregadores de saldo, resumo mensal e despesas por categoria
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
+- [x] Frontend: login/cadastro, resumo com gráfico, lançamento rápido, extrato com edição/exclusão/CSV, contas e categorias (21 testes)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
 - [x] Testes de isolamento entre usuários e de cálculos financeiros (64 testes)
 
@@ -57,9 +58,19 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Decisão:** A partir de agora o agente pode criar e editar código (backend, testes, migrações) e toda a documentação do projeto. Mantêm-se Git Flow, Conventional Commits e testes para cada regra financeira.
 * **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes. O usuário autorizou o agente a rodar `git commit`, merge em `develop` e `git push` das branches de feature; o merge em `main` segue com o usuário.
 
+### [ADR-004] Stack do Frontend
+* **Data:** 2026-12-07
+* **Decisão:** React 19 + TypeScript + Vite, React Router, TanStack Query (cache e atualização do dashboard após cada lançamento), Recharts (gráfico, carregado sob demanda), Vitest + Testing Library. CSS próprio com variáveis e tema claro/escuro, sem biblioteca de componentes.
+* **Consequência:** poucas dependências e bundle pequeno (JS principal de ~100 kB comprimido). Em desenvolvimento o Vite faz proxy de `/api` para o backend; em produção é preciso `VITE_API_URL` no build e `CORS_ORIGINS` no backend.
+
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Frontend
+* `main` sincronizada com a `develop` no GitHub (backend do MVP). CLAUDE.md passou a chamar a branch de produção de `main`.
+* Frontend criado em `frontend/` (ADR-004). Telas: login/cadastro, resumo (saldo, mês, gráfico de despesas por categoria, contas), lançamentos (edição, exclusão, CSV) e cadastros (contas, categorias). Lançamento rápido com valor "estilo caixa eletrônico", lembrando conta e categoria.
+* Verificado no navegador contra o backend real (banco descartável): cadastro, login, saldo e resumo conferindo ao centavo, edição, CSV com BOM, sessão inválida volta ao login, senha errada mostra erro, celular sem rolagem horizontal. 21 testes do frontend e 64 do backend passando.
 
 ### [2026-12-07] — Hardening e preparação de deploy
 * Etapa 9 (parte técnica) concluída: configuração por variáveis de ambiente (`ENVIRONMENT`, `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`); em produção a aplicação recusa subir com chave fraca. CORS restrito, `/docs` desligado em produção, `/health/ready`, limite de tentativas de login (429, em memória), `Dockerfile`, `docker-compose.yml` com PostgreSQL e `.env.example`. Documentação em `backend/README.md`. 64 testes passando.

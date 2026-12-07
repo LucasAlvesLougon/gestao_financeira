@@ -1,0 +1,65 @@
+export type TransactionType = 'income' | 'expense'
+
+export interface Account {
+  id: number
+  name: string
+  initial_balance_cents: number
+}
+
+export interface Category {
+  id: number
+  name: string
+  type: TransactionType
+  color: string
+}
+
+export interface Transaction {
+  id: number
+  amount_cents: number
+  date: string // AAAA-MM-DD
+  type: TransactionType
+  description: string | null
+  account_id: number
+  category_id: number
+  recurring_rule_id: number | null
+}
+
+export interface TransactionInput {
+  amount_cents: number
+  date: string
+  type: TransactionType
+  description: string | null
+  account_id: number
+  category_id: number
+}
+
+export interface AccountBalance {
+  account_id: number
+  name: string
+  balance_cents: number
+}
+
+export interface BalanceReport {
+  total_balance_cents: number
+  accounts: AccountBalance[]
+}
+
+export interface MonthlySummary {
+  year: number
+  month: number
+  income_cents: number
+  expense_cents: number
+  balance_cents: number
+}
+
+export interface CategoryExpense {
+  category_id: number
+  name: string
+  color: string
+  total_cents: number
+}
+
+export interface User {
+  id: number
+  email: string
+}

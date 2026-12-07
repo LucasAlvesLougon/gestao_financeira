@@ -1,0 +1,34 @@
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth-context'
+import Layout from './components/Layout'
+import AuthPage from './pages/AuthPage'
+import Dashboard from './pages/Dashboard'
+import Settings from './pages/Settings'
+import Transactions from './pages/Transactions'
+
+function RequireAuth() {
+  const { isAuthenticated } = useAuth()
+  return isAuthenticated ? <Layout /> : <Navigate to="/login" replace />
+}
+
+function PublicOnly() {
+  const { isAuthenticated } = useAuth()
+  return isAuthenticated ? <Navigate to="/" replace /> : <Outlet />
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicOnly />}>
+        <Route path="/login" element={<AuthPage mode="login" />} />
+        <Route path="/register" element={<AuthPage mode="register" />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/transactions" element={<Transactions />} />
+        <Route path="/settings" element={<Settings />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
