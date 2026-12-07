@@ -192,8 +192,11 @@ export const api = {
   recurringRules: () => request<RecurringRule[]>('/recurring-rules'),
   createRecurringRule: (data: RecurringRuleInput) =>
     request<RecurringRule>('/recurring-rules', { method: 'POST', json: data }),
-  updateRecurringRule: (id: number, data: RecurringRuleInput) =>
-    request<RecurringRule>(`/recurring-rules/${id}`, { method: 'PUT', json: data }),
+  updateRecurringRule: (id: number, data: RecurringRuleInput, applyToExisting = false) =>
+    request<RecurringRule>(
+      `/recurring-rules/${id}${query({ apply_to_existing: applyToExisting ? 'true' : undefined })}`,
+      { method: 'PUT', json: data },
+    ),
   deleteRecurringRule: (id: number) =>
     request<void>(`/recurring-rules/${id}`, { method: 'DELETE' }),
   generateRecurring: (year: number, month: number) =>

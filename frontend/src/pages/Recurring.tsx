@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import AmountInput from '../components/AmountInput'
@@ -19,24 +19,34 @@ function toInput(rule: RecurringRule): RecurringRuleInput {
   return input
 }
 
+/** Formulário de recorrente. Com `initial`, edita (o tipo fica fixo). */
 function RuleForm({
   accounts,
   categories,
-  onCreate,
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
 }: {
   accounts: Account[]
   categories: Category[]
-  onCreate: (input: RecurringRuleInput) => Promise<void>
+  initial?: RecurringRule
+  submitLabel: string
+  onSubmit: (input: RecurringRuleInput, applyToExisting: boolean) => Promise<void>
+  onCancel?: () => void
 }) {
-  const [type, setType] = useState<TransactionType>('expense')
-  const [amount, setAmount] = useState(0)
-  const [description, setDescription] = useState('')
-  const [day, setDay] = useState(() => new Date().getDate())
+  const isEdit = initial !== undefined
+  const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
+  const [amount, setAmount] = useState(initial?.amount_cents ?? 0)
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [day, setDay] = useState(() => initial?.day_of_month ?? new Date().getDate())
   const ofType = categories.filter((category) => category.type === type)
-  const [categoryId, setCategoryId] = useState<number | undefined>(ofType[0]?.id)
-  const [accountId, setAccountId] = useState<number | undefined>(accounts[0]?.id)
-  const [startDate, setStartDate] = useState(todayISO)
-  const [endDate, setEndDate] = useState('')
+  const [categoryId, setCategoryId] = useState<number | undefined>(initial?.category_id ?? ofType[0]?.id)
+  const [accountId, setAccountId] = useState<number | undefined>(initial?.account_id ?? accounts[0]?.id)
+  const [startDate, setStartDate] = useState(initial?.start_date ?? todayISO())
+  const [endDate, setEndDate] = useState(initial?.end_date ?? '')
+  // Na edição, por padrão a nova classificação vale também para o que já foi lançado.
+  const [applyToExisting, setApplyToExisting] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -57,20 +67,25 @@ function RuleForm({
     }
     setSaving(true)
     try {
-      await onCreate({
-        amount_cents: amount,
-        type,
-        description: description.trim() || null,
-        day_of_month: day,
-        start_date: startDate,
-        end_date: endDate || null,
-        active: true,
-        account_id: accountId,
-        category_id: categoryId,
-      })
-      setAmount(0)
-      setDescription('')
-      setEndDate('')
+      await onSubmit(
+        {
+          amount_cents: amount,
+          type,
+          description: description.trim() || null,
+          day_of_month: day,
+          start_date: startDate,
+          end_date: endDate || null,
+          active: initial?.active ?? true,
+          account_id: accountId,
+          category_id: categoryId,
+        },
+        isEdit && applyToExisting,
+      )
+      if (!isEdit) {
+        setAmount(0)
+        setDescription('')
+        setEndDate('')
+      }
     } catch (err) {
       setError(errorText(err))
     } finally {
@@ -80,26 +95,32 @@ function RuleForm({
 
   return (
     <form className="tx-form" onSubmit={handleSubmit}>
-      <div className="segmented" role="radiogroup" aria-label="Tipo">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={type === 'expense'}
-          className={type === 'expense' ? 'active expense' : ''}
-          onClick={() => changeType('expense')}
-        >
-          Despesa
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={type === 'income'}
-          className={type === 'income' ? 'active income' : ''}
-          onClick={() => changeType('income')}
-        >
-          Receita
-        </button>
-      </div>
+      {isEdit ? (
+        <p className="muted field-wide hint">
+          Tipo: <strong>{type === 'expense' ? 'Despesa' : 'Receita'}</strong> (não muda na edição)
+        </p>
+      ) : (
+        <div className="segmented" role="radiogroup" aria-label="Tipo">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={type === 'expense'}
+            className={type === 'expense' ? 'active expense' : ''}
+            onClick={() => changeType('expense')}
+          >
+            Despesa
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={type === 'income'}
+            className={type === 'income' ? 'active income' : ''}
+            onClick={() => changeType('income')}
+          >
+            Receita
+          </button>
+        </div>
+      )}
 
       <label className="field-wide">
         Descrição
@@ -161,14 +182,31 @@ function RuleForm({
         <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
       </label>
 
-      <p className="muted field-wide hint">
-        Dia 31 em meses mais curtos cai no último dia do mês.
-      </p>
+      <p className="muted field-wide hint">Dia 31 em meses mais curtos cai no último dia do mês.</p>
+
+      {isEdit && (
+        <label className="field-wide checkbox-field">
+          <input
+            type="checkbox"
+            checked={applyToExisting}
+            onChange={(e) => setApplyToExisting(e.target.checked)}
+          />
+          <span>
+            Atualizar também os lançamentos já gerados por esta recorrente
+            <small className="muted"> (descrição, categoria e conta; valores e datas não mudam)</small>
+          </span>
+        </label>
+      )}
 
       <div className="form-actions">
         <button type="submit" className="primary" disabled={saving}>
-          {saving ? 'Salvando…' : 'Adicionar recorrente'}
+          {saving ? 'Salvando…' : submitLabel}
         </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
       </div>
 
       {error && (
@@ -180,6 +218,44 @@ function RuleForm({
   )
 }
 
+function EditRuleDialog({
+  rule,
+  accounts,
+  categories,
+  onSubmit,
+  onClose,
+}: {
+  rule: RecurringRule
+  accounts: Account[]
+  categories: Category[]
+  onSubmit: (input: RecurringRuleInput, applyToExisting: boolean) => Promise<void>
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [])
+
+  return (
+    <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="edit-rule-title">
+      <h2 id="edit-rule-title">Editar recorrente</h2>
+      <RuleForm
+        accounts={accounts}
+        categories={categories}
+        initial={rule}
+        submitLabel="Salvar"
+        onSubmit={async (input, applyToExisting) => {
+          await onSubmit(input, applyToExisting)
+          ref.current?.close()
+        }}
+        onCancel={() => ref.current?.close()}
+      />
+    </dialog>
+  )
+}
+
 export default function Recurring() {
   const queryClient = useQueryClient()
   const refreshFinance = useRefreshFinance()
@@ -187,6 +263,7 @@ export default function Recurring() {
   const categories = useCategories()
   const rules = useQuery({ queryKey: ['recurring'], queryFn: api.recurringRules })
   const [month, setMonth] = useState(currentMonth)
+  const [editing, setEditing] = useState<RecurringRule | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -217,6 +294,20 @@ export default function Recurring() {
         result.created > 0
           ? 'Recorrente criada e lançada neste mês.'
           : 'Recorrente criada. Ela será lançada a partir do mês em que começa.',
+      )
+    },
+    onSettled: refreshAll,
+  })
+
+  const edit = useMutation({
+    mutationFn: ({ id, input, applyToExisting }: { id: number; input: RecurringRuleInput; applyToExisting: boolean }) =>
+      api.updateRecurringRule(id, input, applyToExisting),
+    onSuccess: (_rule, { applyToExisting }) => {
+      setMessage(null)
+      setNotice(
+        applyToExisting
+          ? 'Recorrente atualizada, junto com os lançamentos já gerados.'
+          : 'Recorrente atualizada. Vale a partir dos próximos lançamentos.',
       )
     },
     onSettled: refreshAll,
@@ -268,7 +359,8 @@ export default function Recurring() {
           <RuleForm
             accounts={accounts.data}
             categories={categories.data}
-            onCreate={async (input) => {
+            submitLabel="Adicionar recorrente"
+            onSubmit={async (input) => {
               await create.mutateAsync(input)
             }}
           />
@@ -303,30 +395,50 @@ export default function Recurring() {
         {rules.isPending && <p className="muted">Carregando…</p>}
         {rules.data?.length === 0 && <p className="muted">Nenhuma recorrente cadastrada.</p>}
 
-        <ul className="list">
+        <ul className="list rule-list">
           {rules.data?.map((rule) => {
             const category = categoryById.get(rule.category_id)
             const signed = rule.type === 'income' ? rule.amount_cents : -rule.amount_cents
+            const name = rule.description ?? category?.name ?? 'Sem descrição'
             return (
               <li key={rule.id} className={rule.active ? '' : 'paused'}>
-                <span>
-                  <span className="dot" style={{ background: category?.color ?? '#808080' }} />
-                  <strong>{rule.description ?? category?.name ?? 'Sem descrição'}</strong>{' '}
-                  <span className="muted">
-                    · todo dia {rule.day_of_month} · {category?.name ?? '—'} ·{' '}
+                <div className="rule-info">
+                  <div className="rule-title">
+                    <span className="dot" style={{ background: category?.color ?? '#808080' }} />
+                    <strong>{name}</strong>
+                    {!rule.active && <span className="badge">pausada</span>}
+                    <strong className={`rule-amount ${signed > 0 ? 'positive' : 'negative'}`}>
+                      {formatBRL(signed)}
+                    </strong>
+                  </div>
+                  <span className="muted rule-details">
+                    Todo dia {rule.day_of_month} · {category?.name ?? '—'} ·{' '}
                     {accountName.get(rule.account_id) ?? '—'} · desde {formatDateBR(rule.start_date)}
                     {rule.end_date ? ` até ${formatDateBR(rule.end_date)}` : ''}
                   </span>
-                  {!rule.active && <span className="badge">pausada</span>}
-                </span>
-                <span className="actions">
-                  <strong className={signed > 0 ? 'positive' : 'negative'}>{formatBRL(signed)}</strong>
-                  <button type="button" className="link-button" onClick={() => toggle.mutate(rule)}>
+                </div>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn-small"
+                    aria-label={`Editar ${name}`}
+                    onClick={() => setEditing(rule)}
+                    disabled={!ready}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-small"
+                    aria-label={`${rule.active ? 'Pausar' : 'Retomar'} ${name}`}
+                    onClick={() => toggle.mutate(rule)}
+                  >
                     {rule.active ? 'Pausar' : 'Retomar'}
                   </button>
                   <button
                     type="button"
-                    className="link-button danger"
+                    className="btn-small btn-danger"
+                    aria-label={`Excluir ${name}`}
                     onClick={() => {
                       if (
                         window.confirm(
@@ -339,12 +451,24 @@ export default function Recurring() {
                   >
                     Excluir
                   </button>
-                </span>
+                </div>
               </li>
             )
           })}
         </ul>
       </section>
+
+      {editing && accounts.data && categories.data && (
+        <EditRuleDialog
+          rule={editing}
+          accounts={accounts.data}
+          categories={categories.data}
+          onSubmit={async (input, applyToExisting) => {
+            await edit.mutateAsync({ id: editing.id, input, applyToExisting })
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   )
 }

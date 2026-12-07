@@ -69,13 +69,36 @@ def generate(
 def update_rule(
     rule_id: int,
     data: RecurringRuleCreate,
+    apply_to_existing: bool = Query(
+        default=False,
+        description="Também atualiza descrição, categoria e conta dos lançamentos já gerados",
+    ),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     rule = get_owned_rule(db, rule_id, user)
+    if data.type != rule.type:
+        # Trocar despesa por receita deixaria os lançamentos já gerados incoerentes.
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "O tipo de uma recorrente não pode ser alterado. Crie uma nova recorrente.",
+        )
     validate_references(db, data, user)
     for field, value in data.model_dump().items():
         setattr(rule, field, value)
+
+    if apply_to_existing:
+        # Só a classificação muda no histórico. Valor e data ficam como foram:
+        # um aluguel que subiu não pode reescrever o que já foi pago antes.
+        db.execute(
+            update(Transaction)
+            .where(Transaction.recurring_rule_id == rule.id, Transaction.user_id == user.id)
+            .values(
+                description=data.description,
+                category_id=data.category_id,
+                account_id=data.account_id,
+            )
+        )
     db.commit()
     db.refresh(rule)
     return rule
