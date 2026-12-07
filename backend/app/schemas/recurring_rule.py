@@ -42,3 +42,13 @@ class GenerationResult(BaseModel):
     year: int
     month: int
     created: int
+
+
+class UpcomingItem(BaseModel):
+    rule_id: int
+    description: str | None
+    type: TransactionType
+    amount_cents: int
+    date: dt.date
+    category_id: int
+    account_id: int

@@ -5,15 +5,16 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, get_today
 from app.models import RecurringRule, Transaction, User
 from app.routers.transactions import validate_references
 from app.schemas.recurring_rule import (
     GenerationResult,
+    UpcomingItem,
     RecurringRuleCreate,
     RecurringRuleRead,
 )
-from app.services.recurring import generate_for_month
+from app.services.recurring import generate_for_month, upcoming_for_month
 
 router = APIRouter(prefix="/recurring-rules", tags=["recurring-rules"])
 
@@ -58,11 +59,36 @@ def generate(
     month: int | None = Query(default=None, ge=1, le=12),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    today: dt.date = Depends(get_today),
 ):
-    today = dt.date.today()
+    """Lança as recorrentes do mês que já venceram. Datas futuras ficam para depois."""
     year, month = year or today.year, month or today.month
-    created = generate_for_month(db, user.id, year, month)
+    created = generate_for_month(db, user.id, year, month, today)
     return GenerationResult(year=year, month=month, created=created)
+
+
+@router.get("/upcoming", response_model=list[UpcomingItem])
+def upcoming(
+    year: int | None = Query(default=None, ge=2000, le=2100),
+    month: int | None = Query(default=None, ge=1, le=12),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    today: dt.date = Depends(get_today),
+):
+    """Recorrentes do mês que ainda vão cair (não entram no saldo)."""
+    year, month = year or today.year, month or today.month
+    return [
+        UpcomingItem(
+            rule_id=rule.id,
+            description=rule.description,
+            type=rule.type,
+            amount_cents=rule.amount_cents,
+            date=when,
+            category_id=rule.category_id,
+            account_id=rule.account_id,
+        )
+        for rule, when in upcoming_for_month(db, user.id, year, month, today)
+    ]
 
 
 @router.put("/{rule_id}", response_model=RecurringRuleRead)
