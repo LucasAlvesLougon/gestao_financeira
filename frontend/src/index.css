@@ -275,7 +275,7 @@ button.primary {
 /* ---- resumo ---- */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.75rem;
 }
 .stat {
@@ -420,10 +420,9 @@ td.actions {
   .topbar nav {
     order: 3;
     flex-basis: 100%;
-    justify-content: space-between;
-    /* reserva para telas muito estreitas: rola só o menu, nunca a página */
-    overflow-x: auto;
-    scrollbar-width: none;
+    /* com 5 itens o menu quebra em duas linhas: tudo visível, nada escondido */
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .topbar nav a {
     padding: 0.4rem 0.35rem;
@@ -487,4 +486,83 @@ tr.dimmed td:first-child {
 }
 td select {
   padding: 0.3rem 0.4rem;
+}
+
+/* ---- dívidas ---- */
+.debt {
+  display: grid;
+  gap: 0.75rem;
+}
+.debt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.75rem;
+}
+.debt-head h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.05rem;
+}
+.status {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.status-paid {
+  color: var(--positive);
+  border-color: var(--positive);
+}
+.status-overdue {
+  color: var(--negative);
+  border-color: var(--negative);
+}
+.progress {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
+.debt-paid .progress-bar {
+  background: var(--positive);
+}
+.debt-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.debt-numbers dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.debt-numbers dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.debt-actions {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.payment-form {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+/* Descrições longas quebram linha, para a coluna de valor caber na tela. */
+.import-table td:nth-child(3) {
+  white-space: normal;
+  min-width: 12rem;
+}
+.skip-reason {
+  display: block;
+  font-size: 0.8rem;
 }

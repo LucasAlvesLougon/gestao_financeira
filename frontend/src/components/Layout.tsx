@@ -38,6 +38,7 @@ export default function Layout() {
           </NavLink>
           <NavLink to="/transactions">Lançamentos</NavLink>
           <NavLink to="/recurring">Recorrentes</NavLink>
+          <NavLink to="/debts">Dívidas</NavLink>
           <NavLink to="/settings">Cadastros</NavLink>
         </nav>
         <button type="button" className="link-button" onClick={signOut}>

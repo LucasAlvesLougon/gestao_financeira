@@ -162,6 +162,7 @@ export default function Transactions() {
                       {transaction.description ?? <span className="muted">—</span>}
                       {transaction.recurring_rule_id !== null && <span className="badge">recorrente</span>}
                       {transaction.external_id && <span className="badge">importado</span>}
+                      {transaction.debt_id !== null && <span className="badge">dívida</span>}
                     </td>
                     <td>
                       <span className="dot" style={{ background: category?.color ?? '#808080' }} />

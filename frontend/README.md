@@ -4,7 +4,12 @@ Aplicação web (React 19 + TypeScript + Vite) que consome a API do `backend/`.
 
 ## Telas
 - **Resumo:** lançamento rápido, saldo total, receitas/despesas/saldo do mês, evolução dos últimos 6 meses, despesas por categoria e saldo por conta.
-- **Lançamentos:** extrato do mês com edição, exclusão e exportação em CSV.
+- **Lançamentos:** extrato do mês com edição, exclusão, exportação e **importação** de CSV.
+- **Importar extrato:** envia o CSV do banco (fatura ou extrato Nubank, ou genérico), revisa a
+  prévia (marcar/desmarcar linhas, trocar categorias) e lança só o que foi escolhido. Reenviar o
+  mesmo arquivo não duplica.
+- **Dívidas:** valor total, quanto já foi pago, prazo para quitar, barra de progresso e parcela
+  mensal sugerida. Registrar um pagamento cria a despesa no extrato.
 - **Recorrentes:** aluguel, assinaturas, salário… Criar, pausar/retomar, excluir e lançar um mês específico.
 - **Cadastros:** contas e categorias.
 - **Entrar / Criar conta.**

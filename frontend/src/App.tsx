@@ -3,6 +3,7 @@ import { useAuth } from './auth-context'
 import Layout from './components/Layout'
 import AuthPage from './pages/AuthPage'
 import Dashboard from './pages/Dashboard'
+import Debts from './pages/Debts'
 import Import from './pages/Import'
 import Recurring from './pages/Recurring'
 import Settings from './pages/Settings'
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/recurring" element={<Recurring />} />
         <Route path="/import" element={<Import />} />
+        <Route path="/debts" element={<Debts />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

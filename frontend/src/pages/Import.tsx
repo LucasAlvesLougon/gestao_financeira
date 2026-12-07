@@ -272,7 +272,7 @@ export default function Import() {
           )}
 
           <div className="table-wrap">
-            <table>
+            <table className="import-table">
               <thead>
                 <tr>
                   <th>
@@ -310,9 +310,10 @@ export default function Import() {
                         {row.description || <span className="muted">—</span>}
                         {row.duplicate && <span className="badge">já importado</span>}
                         {!row.duplicate && row.skip_reason && (
-                          <span className="badge" title={row.skip_reason}>
-                            ignorado: {row.skip_reason}
-                          </span>
+                          <>
+                            <span className="badge">ignorado</span>
+                            <small className="muted skip-reason">{row.skip_reason}</small>
+                          </>
                         )}
                       </td>
                       <td>

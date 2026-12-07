@@ -3,6 +3,9 @@ import type {
   BalanceReport,
   Category,
   CategoryExpense,
+  Debt,
+  DebtInput,
+  DebtPaymentInput,
   GenerationResult,
   ImportCommitRow,
   ImportPreview,
@@ -187,6 +190,16 @@ export const api = {
     request<GenerationResult>(`/recurring-rules/generate${query({ year, month })}`, {
       method: 'POST',
     }),
+
+  // dívidas
+  debts: () => request<Debt[]>('/debts'),
+  createDebt: (data: DebtInput) => request<Debt>('/debts', { method: 'POST', json: data }),
+  updateDebt: (id: number, data: DebtInput) =>
+    request<Debt>(`/debts/${id}`, { method: 'PUT', json: data }),
+  deleteDebt: (id: number) => request<void>(`/debts/${id}`, { method: 'DELETE' }),
+  debtPayments: (id: number) => request<Transaction[]>(`/debts/${id}/payments`),
+  payDebt: (id: number, data: DebtPaymentInput) =>
+    request<Transaction>(`/debts/${id}/payments`, { method: 'POST', json: data }),
 
   // importação de extrato (CSV)
   previewImport: (accountId: number, file: File) => {
