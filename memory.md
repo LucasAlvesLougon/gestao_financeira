@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (MVP funcional completo; publicação pendente)
+* **Estado:** Desenvolvimento do backend (MVP + importação de CSV e dívidas; publicação pendente)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -30,9 +30,11 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Despesas recorrentes (`recurring_rules`, geração mensal idempotente)
 - [x] Exportação do extrato em CSV
 - [x] Frontend: login/cadastro, resumo com gráfico, lançamento rápido, extrato com edição/exclusão/CSV, contas e categorias (21 testes)
+- [x] Importação de extrato CSV (fatura e conta Nubank, genérico) com prévia e deduplicação
+- [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
-- [x] Testes de isolamento entre usuários e de cálculos financeiros (68 testes no backend, 21 no frontend)
+- [x] Testes de isolamento entre usuários e de cálculos financeiros (114 testes no backend, 21 no frontend)
 
 ---
 
@@ -62,9 +64,25 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Decisão:** React 19 + TypeScript + Vite, React Router, TanStack Query (cache e atualização do dashboard após cada lançamento), Recharts (gráfico, carregado sob demanda), Vitest + Testing Library. CSS próprio com variáveis e tema claro/escuro, sem biblioteca de componentes.
 * **Consequência:** poucas dependências e bundle pequeno (JS principal de ~100 kB comprimido). Em desenvolvimento o Vite faz proxy de `/api` para o backend; em produção é preciso `VITE_API_URL` no build e `CORS_ORIGINS` no backend.
 
+### [ADR-005] Importação de extrato por CSV
+* **Data:** 2026-12-07
+* **Contexto:** O usuário concentra os gastos no cartão Nubank e quer lançar a partir do CSV exportado pelo app do banco. O CLAUDE.md proíbe integrações bancárias pesadas (Open Finance) no MVP.
+* **Decisão:** Importação manual de arquivo, em dois passos (prévia e confirmação), sem nenhuma conexão com o banco. Formatos reconhecidos pelo cabeçalho: fatura do cartão Nubank, extrato da conta Nubank e CSV genérico. Valores lidos com `Decimal` para centavos. Deduplicação por `external_id` (identificador do banco ou hash de data+valor+descrição+ocorrência) com restrição única por conta. Pagamento de fatura e movimentos de investimento entram desmarcados para não contar em dobro. Categoria sugerida pelo histórico de descrições.
+* **Consequência:** Lançamento em lote sem digitação e sem risco de duplicar ao reenviar. Validado contra uma fatura real do usuário (44 linhas conferidas centavo a centavo; o arquivo não foi versionado). Se o banco mudar o formato do CSV, o leitor precisa de ajuste.
+
+### [ADR-006] Dívidas com pagamentos como transações
+* **Data:** 2026-12-07
+* **Decisão:** Tabela `debts` (total, já pago antes, início, prazo opcional). Cada pagamento é uma despesa com `transactions.debt_id`, em vez de uma tabela de pagamentos separada. Categoria "Dívidas" criada sob demanda. Parcela sugerida = teto(restante ÷ meses até o prazo), descontando o mês atual se a parcela dele já foi paga.
+* **Consequência:** Uma única fonte de verdade: editar ou excluir o lançamento atualiza a dívida, e o pagamento aparece no saldo e nos relatórios. Sem cálculo de juros (o usuário ajusta o total).
+
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Importação de CSV e dívidas
+* Importação (ADR-005): `POST /imports/preview` e `/imports/commit`, tela "Importar extrato" com prévia editável. A fatura real do usuário revelou que o Nubank usa vírgula decimal e aspas (`"1.234,56"`, pagamento como `"- 2.000,00"`), diferente do suposto inicialmente; o leitor já tratava, e o formato real virou teste.
+* Dívidas (ADR-006): CRUD, pagamentos, progresso e parcela sugerida; tela "Dívidas" com resumo, barra de progresso e histórico de pagamentos.
+* Verificado no navegador: prévia, troca de categoria por linha, reenvio do mesmo arquivo sem duplicar; cadastro de dívida, pagamento (sugestão conferida à mão), exclusão do pagamento revertendo o progresso. Achados e corrigidos: parcela sugerida caía depois de pagar o mês atual; estorno caía em "Salário" (criada a categoria padrão "Outras receitas"); coluna de valor cortada na prévia; menu com 5 itens escondia "Cadastros" no celular.
 
 ### [2026-12-07] — Recorrentes e evolução mensal
 * Backend: `GET /reports/monthly-history?months=&year=&month=` (1 a 24 meses, inclui meses vazios). Soma por dia no banco e agrupa em Python, para não depender de funções de data diferentes entre SQLite e PostgreSQL. 68 testes.
