@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Category, User
+from app.models import Category, Transaction, User
 from app.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
 
 router = APIRouter(prefix="/categories", tags=["categories"])
@@ -72,5 +72,12 @@ def delete_category(
     user: User = Depends(get_current_user),
 ):
     category = get_owned_category(db, category_id, user)
+    has_transactions = db.scalar(
+        select(Transaction.id).where(Transaction.category_id == category.id).limit(1)
+    )
+    if has_transactions:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "A categoria possui transações e não pode ser excluída"
+        )
     db.delete(category)
     db.commit()

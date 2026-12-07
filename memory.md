@@ -46,10 +46,20 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Decisão:** Python + FastAPI, SQLAlchemy 2.x + Alembic, SQLite no início (PostgreSQL no deploy), Pydantic v2, pytest + httpx, JWT + hash de senha.
 * **Método:** O usuário digita todo o código do backend para aprender; o agente explica, mostra código de referência no chat e revisa, sem escrever nos arquivos do backend.
 * **Consequência:** Desenvolvimento mais lento, mas com aprendizado ativo. Uma feature branch por etapa.
+* **Status:** O método foi substituído pelo ADR-003; a stack segue valendo.
+
+### [ADR-003] Agente autorizado a escrever código e documentação
+* **Data:** 2026-12-07
+* **Contexto:** Até a Etapa 4 (auth, contas e categorias) o usuário digitou o backend para aprender (ADR-002).
+* **Decisão:** A partir de agora o agente pode criar e editar código (backend, testes, migrações) e toda a documentação do projeto. Mantêm-se Git Flow, Conventional Commits e testes para cada regra financeira.
+* **Consequência:** Ritmo maior de entrega. O agente continua explicando decisões relevantes, e `git commit`, `git push` e merges seguem com o usuário, salvo pedido explícito.
 
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Categorias e mudança de método
+* Concluído o CRUD de categorias com categorias padrão no cadastro (17 testes passando). Iniciada a Etapa 5 (transações). Agente autorizado a escrever código (ADR-003).
 
 ### [2026-12-02] — Base do Backend
 * Concluídos: setup, modelos e migração inicial, autenticação (cadastro, login JWT, `/auth/me`) e CRUD de contas com testes de isolamento (14 testes passando).
