@@ -10,6 +10,9 @@ import type { TransactionInput } from '../types'
 
 // Recharts é o maior pacote do app; só é baixado quando o resumo aparece.
 const CategoryChart = lazy(() => import('../components/CategoryChart'))
+const MonthlyChart = lazy(() => import('../components/MonthlyChart'))
+
+const HISTORY_MONTHS = 6
 
 function Stat({ label, cents, tone }: { label: string; cents?: number; tone?: string }) {
   return (
@@ -40,6 +43,11 @@ export default function Dashboard() {
   const byCategory = useQuery({
     queryKey: ['byCategory', start, end],
     queryFn: () => api.expensesByCategory(start, end),
+  })
+
+  const history = useQuery({
+    queryKey: ['history', month.year, month.month, HISTORY_MONTHS],
+    queryFn: () => api.monthlyHistory(month.year, month.month, HISTORY_MONTHS),
   })
 
   const create = useMutation({
@@ -85,6 +93,17 @@ export default function Dashboard() {
         <Stat label="Despesas do mês" cents={summary.data?.expense_cents} tone="negative" />
         <Stat label="Saldo do mês" cents={summary.data?.balance_cents} tone={tone(summary.data?.balance_cents)} />
       </div>
+
+      <section className="card" aria-labelledby="history-title">
+        <h2 id="history-title">Evolução dos últimos {HISTORY_MONTHS} meses (R$)</h2>
+        {history.isPending ? (
+          <p className="muted">Carregando…</p>
+        ) : history.data ? (
+          <Suspense fallback={<p className="muted">Carregando…</p>}>
+            <MonthlyChart data={history.data} />
+          </Suspense>
+        ) : null}
+      </section>
 
       <div className="columns">
         <section className="card" aria-labelledby="cat-title">

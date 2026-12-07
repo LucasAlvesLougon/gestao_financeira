@@ -67,6 +67,9 @@ a {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -129,6 +132,12 @@ a {
   padding: 1rem;
   display: grid;
   gap: 1rem;
+}
+/* Itens de grade têm min-width: auto e esticariam até a largura da tabela;
+   com 0, a tabela rola dentro do .table-wrap e a página não rola de lado. */
+.content > *,
+.columns > * {
+  min-width: 0;
 }
 .card {
   background: var(--surface);
@@ -342,6 +351,9 @@ button.primary {
 
 /* ---- tabela ---- */
 .table-wrap {
+  /* position: relative faz o .sr-only (absolute) do cabeçalho ficar preso aqui
+     dentro; sem isso ele escapa do corte e alarga a página no celular. */
+  position: relative;
   overflow-x: auto;
   margin-top: 0.75rem;
 }
@@ -408,6 +420,15 @@ td.actions {
   .topbar nav {
     order: 3;
     flex-basis: 100%;
+    justify-content: space-between;
+    /* reserva para telas muito estreitas: rola só o menu, nunca a página */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar nav a {
+    padding: 0.4rem 0.35rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
   .month-picker strong {
     min-width: 8.5rem;
@@ -419,4 +440,17 @@ td.actions {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+/* ---- recorrentes ---- */
+.list li.paused > span:first-child {
+  opacity: 0.6;
+}
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.history-box {
+  height: 240px;
 }

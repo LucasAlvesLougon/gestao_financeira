@@ -10,7 +10,7 @@ export function useCategories() {
 }
 
 // Todo lançamento muda saldo, resumo do mês, gráfico e extrato de uma vez.
-const FINANCE_KEYS = ['balance', 'summary', 'byCategory', 'transactions']
+const FINANCE_KEYS = ['balance', 'summary', 'byCategory', 'history', 'transactions']
 
 export function useRefreshFinance() {
   const queryClient = useQueryClient()

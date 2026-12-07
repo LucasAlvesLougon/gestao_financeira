@@ -63,3 +63,24 @@ export interface User {
   id: number
   email: string
 }
+
+export interface RecurringRule {
+  id: number
+  amount_cents: number
+  type: TransactionType
+  description: string | null
+  day_of_month: number
+  start_date: string
+  end_date: string | null
+  active: boolean
+  account_id: number
+  category_id: number
+}
+
+export type RecurringRuleInput = Omit<RecurringRule, 'id'>
+
+export interface GenerationResult {
+  year: number
+  month: number
+  created: number
+}

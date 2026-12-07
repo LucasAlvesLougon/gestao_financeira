@@ -3,7 +3,10 @@ import type {
   BalanceReport,
   Category,
   CategoryExpense,
+  GenerationResult,
   MonthlySummary,
+  RecurringRule,
+  RecurringRuleInput,
   Transaction,
   TransactionInput,
   TransactionType,
@@ -161,8 +164,23 @@ export const api = {
   balance: () => request<BalanceReport>('/reports/balance'),
   monthlySummary: (year: number, month: number) =>
     request<MonthlySummary>(`/reports/monthly-summary${query({ year, month })}`),
+  monthlyHistory: (year: number, month: number, months: number) =>
+    request<MonthlySummary[]>(`/reports/monthly-history${query({ year, month, months })}`),
   expensesByCategory: (start: string, end: string) =>
     request<CategoryExpense[]>(`/reports/expenses-by-category${query({ start, end })}`),
+
+  // despesas e receitas recorrentes
+  recurringRules: () => request<RecurringRule[]>('/recurring-rules'),
+  createRecurringRule: (data: RecurringRuleInput) =>
+    request<RecurringRule>('/recurring-rules', { method: 'POST', json: data }),
+  updateRecurringRule: (id: number, data: RecurringRuleInput) =>
+    request<RecurringRule>(`/recurring-rules/${id}`, { method: 'PUT', json: data }),
+  deleteRecurringRule: (id: number) =>
+    request<void>(`/recurring-rules/${id}`, { method: 'DELETE' }),
+  generateRecurring: (year: number, month: number) =>
+    request<GenerationResult>(`/recurring-rules/generate${query({ year, month })}`, {
+      method: 'POST',
+    }),
 
   // exportação (o token vai no cabeçalho, então o download passa por fetch)
   async exportCsv(start: string, end: string): Promise<Blob> {
