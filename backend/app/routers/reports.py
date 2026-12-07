@@ -33,6 +33,21 @@ def get_monthly_summary(
     )
 
 
+@router.get("/monthly-history", response_model=list[MonthlySummary])
+def get_monthly_history(
+    months: int = Query(default=6, ge=1, le=24),
+    year: int | None = Query(default=None, ge=2000, le=2100),
+    month: int | None = Query(default=None, ge=1, le=12),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Evolução mensal: os `months` meses que terminam em year/month (padrão: mês atual)."""
+    today = dt.date.today()
+    return reports.monthly_history(
+        db, user.id, year or today.year, month or today.month, months
+    )
+
+
 @router.get("/expenses-by-category", response_model=list[CategoryExpense])
 def get_expenses_by_category(
     start: dt.date | None = None,

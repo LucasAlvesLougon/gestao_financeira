@@ -1,8 +1,32 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth-context'
+import { api } from '../lib/api'
+import { currentMonth } from '../lib/dates'
+import { useRefreshFinance } from '../lib/queries'
 
 export default function Layout() {
   const { signOut } = useAuth()
+  const refreshFinance = useRefreshFinance()
+
+  // Lança as recorrentes do mês atual ao abrir o app. A geração é idempotente
+  // no backend, então abrir várias vezes (ou o StrictMode chamar duas) não duplica.
+  useEffect(() => {
+    let cancelled = false
+    const { year, month } = currentMonth()
+    api
+      .generateRecurring(year, month)
+      .then((result) => {
+        if (!cancelled && result.created > 0) void refreshFinance()
+      })
+      .catch(() => {
+        // falha silenciosa: o usuário pode lançar pela tela de Recorrentes
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao montar o layout (após o login)
+  }, [])
 
   return (
     <div className="shell">
@@ -13,6 +37,7 @@ export default function Layout() {
             Resumo
           </NavLink>
           <NavLink to="/transactions">Lançamentos</NavLink>
+          <NavLink to="/recurring">Recorrentes</NavLink>
           <NavLink to="/settings">Cadastros</NavLink>
         </nav>
         <button type="button" className="link-button" onClick={signOut}>

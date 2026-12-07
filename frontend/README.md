@@ -3,8 +3,9 @@
 Aplicação web (React 19 + TypeScript + Vite) que consome a API do `backend/`.
 
 ## Telas
-- **Resumo:** lançamento rápido, saldo total, receitas/despesas/saldo do mês, gráfico de despesas por categoria e saldo por conta.
+- **Resumo:** lançamento rápido, saldo total, receitas/despesas/saldo do mês, evolução dos últimos 6 meses, despesas por categoria e saldo por conta.
 - **Lançamentos:** extrato do mês com edição, exclusão e exportação em CSV.
+- **Recorrentes:** aluguel, assinaturas, salário… Criar, pausar/retomar, excluir e lançar um mês específico.
 - **Cadastros:** contas e categorias.
 - **Entrar / Criar conta.**
 
@@ -12,6 +13,11 @@ Aplicação web (React 19 + TypeScript + Vite) que consome a API do `backend/`.
 O campo de valor funciona como o de um caixa eletrônico: digitar `1050` resulta em `10,50`
 (sem vírgula). O formulário lembra a última conta e categoria de cada tipo, então lançar uma
 despesa repetida é **valor + Enter**. Depois de lançar, o foco volta para o campo de valor.
+
+## Recorrentes
+Ao abrir o app logado, as recorrentes do **mês atual** são lançadas automaticamente. Ao criar uma
+regra, o lançamento do mês atual já entra. Para meses anteriores, use "Lançar mês" na tela de
+Recorrentes. O backend é idempotente: repetir nunca duplica.
 
 ## Rodando localmente
 Com o backend rodando em `127.0.0.1:8000` (veja `backend/README.md`):
@@ -50,11 +56,14 @@ inclua o endereço do frontend em `CORS_ORIGINS` no backend.
 - **Sessão:** o token JWT fica no `localStorage`. É simples, mas um script injetado (XSS)
   conseguiria lê-lo; por isso o app não usa `innerHTML` e o token expira em 60 minutos. Ao sair
   ou ao receber `401`, o cache de dados é descartado.
-- **Gráfico:** Recharts, carregado sob demanda (é o maior pacote). A legenda em texto traz os
-  mesmos dados do gráfico, para leitores de tela.
-- **Tema:** claro/escuro automático pelo sistema; layout responsivo.
+- **Gráficos:** Recharts, carregado sob demanda (é o maior pacote). Cada gráfico tem uma versão
+  em texto (legenda ou tabela oculta) com os mesmos dados, para leitores de tela.
+- **Tema:** claro/escuro automático pelo sistema; layout responsivo, verificado em 375 px de
+  largura sem rolagem horizontal da página (o extrato rola dentro da própria caixa).
 
 ## Limitações conhecidas
-- Despesas recorrentes ainda não têm tela (a API existe: `/recurring-rules`).
 - Renomear conta usa `window.prompt`; excluir usa `window.confirm`.
 - Não há renovação de token: ao expirar, o usuário volta para a tela de login.
+- Uma regra recorrente não pode ser editada pela tela (só pausada, retomada ou excluída).
+- A geração automática acontece ao abrir o app; quem não abrir o app num mês terá aquele mês
+  lançado quando usar "Lançar mês".

@@ -26,7 +26,7 @@ uv run uvicorn app.main:app --reload
 | Categorias | `/categories` (CRUD; cada usuário recebe um conjunto padrão no cadastro) |
 | Transações | `/transactions` (CRUD; filtros `start` e `end`) |
 | Recorrentes | `/recurring-rules` (CRUD) e `POST /recurring-rules/generate?year=&month=` |
-| Relatórios | `GET /reports/balance`, `/reports/monthly-summary`, `/reports/expenses-by-category` |
+| Relatórios | `GET /reports/balance`, `/reports/monthly-summary`, `/reports/monthly-history?months=`, `/reports/expenses-by-category` |
 | Exportação | `GET /export/transactions.csv?start=&end=` |
 | Saúde | `GET /health`, `GET /health/ready` (testa o banco) |
 
