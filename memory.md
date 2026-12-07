@@ -6,8 +6,8 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (CRUD de contas concluído)
-* **Última Atualização:** 2026-12-02
+* **Estado:** Desenvolvimento do backend (agregadores do dashboard concluídos)
+* **Última Atualização:** 2026-12-07
 
 ---
 
@@ -57,6 +57,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Transações e agregadores
+* Etapa 5 concluída: CRUD de transações (valor inteiro positivo, conta e categoria do próprio usuário, tipo coerente, filtro por período) e bloqueio de exclusão de conta/categoria com transações (409).
+* Etapa 6 concluída: `GET /reports/balance` (saldo por conta e total), `/reports/monthly-summary` (receitas, despesas e saldo do mês) e `/reports/expenses-by-category`. Somas feitas no banco com `SUM` sobre inteiros em centavos, sempre filtradas por `user_id`. 32 testes passando.
 
 ### [2026-12-07] — Categorias e mudança de método
 * Concluído o CRUD de categorias com categorias padrão no cadastro (17 testes passando). Iniciada a Etapa 5 (transações). Agente autorizado a escrever código (ADR-003).
