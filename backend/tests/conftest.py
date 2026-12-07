@@ -6,7 +6,16 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
+from app.ratelimit import login_limiter
 from app import models  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def reset_login_limiter():
+    """O limitador é global (em memória); cada teste começa sem falhas registradas."""
+    login_limiter.clear()
+    yield
+    login_limiter.clear()
 
 
 @pytest.fixture

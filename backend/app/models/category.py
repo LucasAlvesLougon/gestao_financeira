@@ -10,6 +10,6 @@ class Category(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100))
-    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType))
+    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType, native_enum=False))
     color: Mapped[str] = mapped_column(String(7))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)

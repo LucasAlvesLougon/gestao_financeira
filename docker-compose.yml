@@ -1,0 +1,35 @@
+# Sobe a API e o PostgreSQL. Copie .env.example para .env e preencha os valores.
+#   docker compose up --build -d
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gestao
+      POSTGRES_DB: gestao
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gestao -d gestao"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY no arquivo .env}
+      DATABASE_URL: postgresql+psycopg://gestao:${POSTGRES_PASSWORD}@db:5432/gestao
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    # Publicada só em localhost: o acesso externo deve passar por um proxy com HTTPS.
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  pgdata:

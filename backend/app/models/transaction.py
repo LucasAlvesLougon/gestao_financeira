@@ -18,7 +18,7 @@ class Transaction(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     amount_cents: Mapped[int]
     date: Mapped[date]
-    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType))
+    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType, native_enum=False))
     description: Mapped[str | None] = mapped_column(String(255), default=None)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
