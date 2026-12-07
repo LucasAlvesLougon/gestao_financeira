@@ -4,7 +4,8 @@ Aplicação web (React 19 + TypeScript + Vite) que consome a API do `backend/`.
 
 ## Telas
 - **Resumo:** lançamento rápido, saldo total, receitas/despesas/saldo do mês, evolução dos últimos 6 meses, despesas por categoria e saldo por conta.
-- **Lançamentos:** extrato do mês com edição, exclusão, exportação e **importação** de CSV.
+- **Lançamentos:** extrato do mês com edição, exclusão, exportação e **importação** de CSV. Dá para
+  marcar vários (ou todos do mês) e, de uma vez, trocar a categoria, mover de conta ou excluir.
 - **Importar extrato:** envia o CSV do banco (fatura ou extrato Nubank, ou genérico), revisa a
   prévia (marcar/desmarcar linhas, trocar categorias) e lança só o que foi escolhido. Reenviar o
   mesmo arquivo não duplica.
@@ -42,6 +43,9 @@ o CORS não é necessário em desenvolvimento.
 | `npm test` | testes (Vitest + Testing Library) |
 | `npm run lint` | análise estática (oxlint) |
 | `npm run build` | checa os tipos e gera `dist/` |
+
+Para rodar uma segunda cópia apontando para outro backend (ex.: testes), use
+`API_PROXY_TARGET=http://127.0.0.1:8001 npx vite --port 5174 --bypass-lock`.
 
 ## Configuração
 | Variável | Padrão | Descrição |

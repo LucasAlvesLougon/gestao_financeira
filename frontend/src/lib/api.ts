@@ -168,6 +168,16 @@ export const api = {
   updateTransaction: (id: number, data: TransactionInput) =>
     request<Transaction>(`/transactions/${id}`, { method: 'PUT', json: data }),
   deleteTransaction: (id: number) => request<void>(`/transactions/${id}`, { method: 'DELETE' }),
+  bulkDeleteTransactions: (ids: number[]) =>
+    request<{ affected: number }>('/transactions/bulk-delete', { method: 'POST', json: { ids } }),
+  bulkUpdateTransactions: (
+    ids: number[],
+    changes: { category_id?: number; account_id?: number },
+  ) =>
+    request<{ affected: number }>('/transactions/bulk', {
+      method: 'PATCH',
+      json: { ids, ...changes },
+    }),
 
   // relatórios
   balance: () => request<BalanceReport>('/reports/balance'),

@@ -373,8 +373,31 @@ td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-td.actions {
+/* Célula de ações: continua sendo célula de tabela. O alinhamento dos botões
+   fica num div interno (antes o display:flex na própria <td> quebrava a tabela
+   e cortava o botão "Excluir"). */
+td.actions-cell,
+th.actions-cell {
   text-align: right;
+  width: 1%;
+}
+.row-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+.check-cell {
+  width: 1%;
+  padding-right: 0.25rem;
+}
+.check-cell input,
+.import-table input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  cursor: pointer;
+}
+tr.selected td {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 .badge {
   margin-left: 0.4rem;
@@ -565,4 +588,44 @@ td select {
 .skip-reason {
   display: block;
   font-size: 0.8rem;
+}
+
+/* ---- botões pequenos e ações em lote ---- */
+.btn-small {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+.btn-danger {
+  color: var(--negative);
+  border-color: var(--negative);
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--negative);
+  color: #fff;
+}
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+.bulk-count {
+  font-variant-numeric: tabular-nums;
+}
+.bulk-field select {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.9rem;
+}
+/* No extrato, a descrição quebra linha: assim Valor, Editar e Excluir
+   continuam visíveis sem rolar a tabela para o lado. */
+.tx-table td:nth-child(3) {
+  white-space: normal;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
 }
