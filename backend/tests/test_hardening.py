@@ -145,3 +145,27 @@ def test_readiness_checks_the_database(client):
 
     assert response.status_code == 200
     assert response.json() == {"status": "ready"}
+
+
+@pytest.mark.parametrize(
+    "valor, trecho",
+    [
+        (None, "não chegou ao processo"),
+        ("", "está vazia"),
+        (DEV_SECRET_KEY, "chave de desenvolvimento"),
+        ("curta", "tem 5 caracteres"),
+        ('"' + "a" * 10 + '"', "aspas"),
+        ("  abc  ", "espaços"),
+    ],
+)
+def test_mensagem_de_chave_invalida_diz_o_motivo_sem_vazar_o_valor(valor, trecho):
+    with pytest.raises(RuntimeError) as erro:
+        validate_secret_key(valor, production=True)
+    mensagem = str(erro.value)
+    assert trecho in mensagem
+    if valor and valor != DEV_SECRET_KEY:
+        assert valor.strip("\"' ") not in mensagem
+
+
+def test_sem_variavel_em_desenvolvimento_usa_a_chave_de_dev():
+    assert validate_secret_key(None, production=False) == DEV_SECRET_KEY
