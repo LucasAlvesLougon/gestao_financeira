@@ -403,3 +403,60 @@ def test_concurrent_generation_does_not_fail_or_duplicate(client, auth_headers, 
     assert response.status_code == 200
     assert response.json()["created"] == 0  # a outra "aba" já tinha lançado
     assert [t["date"] for t in transactions(client, headers)] == ["2026-12-05"]
+
+
+def test_deleted_generated_transaction_is_not_recreated(client, auth_headers, today_is):
+    headers = auth_headers("a@example.com")
+    create_rule(client, headers, description="Internet", day_of_month=5, start_date="2026-12-01")
+    today_is(dt.date(2026, 12, 10))
+    client.post("/recurring-rules/generate", headers=headers)
+    [transaction] = transactions(client, headers)
+
+    assert client.delete(f"/transactions/{transaction['id']}", headers=headers).status_code == 204
+
+    again = client.post("/recurring-rules/generate", headers=headers).json()
+    assert again["created"] == 0
+    assert transactions(client, headers) == []
+    # Nem como "a vencer": a ocorrência foi dispensada.
+    assert client.get("/recurring-rules/upcoming", headers=headers).json() == []
+
+
+def test_bulk_delete_also_skips_recurring_occurrences(client, auth_headers, today_is):
+    headers = auth_headers("a@example.com")
+    create_rule(client, headers, description="Internet", day_of_month=5, start_date="2026-12-01")
+    today_is(dt.date(2026, 12, 10))
+    client.post("/recurring-rules/generate", headers=headers)
+    ids = [t["id"] for t in transactions(client, headers)]
+
+    client.post("/transactions/bulk-delete", json={"ids": ids}, headers=headers)
+
+    assert client.post("/recurring-rules/generate", headers=headers).json()["created"] == 0
+
+
+def test_skip_only_affects_that_month_and_deleting_the_rule_cleans_up(client, auth_headers, today_is):
+    headers = auth_headers("a@example.com")
+    rule = create_rule(client, headers, description="Internet", day_of_month=5, start_date="2026-11-01")
+    today_is(dt.date(2026, 11, 10))
+    client.post("/recurring-rules/generate?year=2026&month=11", headers=headers)
+    [november] = transactions(client, headers)
+    client.delete(f"/transactions/{november['id']}", headers=headers)
+
+    # Dezembro continua sendo gerado normalmente.
+    today_is(dt.date(2026, 12, 10))
+    assert client.post("/recurring-rules/generate", headers=headers).json()["created"] == 1
+
+    # Excluir a regra não deixa lixo nem quebra por chave estrangeira.
+    assert client.delete(f"/recurring-rules/{rule['id']}", headers=headers).status_code == 204
+
+
+def test_deleting_a_manual_transaction_records_no_skip(client, auth_headers):
+    headers = auth_headers("a@example.com")
+    account = client.post("/accounts", json={"name": "CC"}, headers=headers).json()
+    category = client.get("/categories", headers=headers).json()[0]
+    created = client.post(
+        "/transactions",
+        json={"amount_cents": 1000, "date": "2026-12-01", "type": category["type"],
+              "account_id": account["id"], "category_id": category["id"]},
+        headers=headers,
+    ).json()
+    assert client.delete(f"/transactions/{created['id']}", headers=headers).status_code == 204

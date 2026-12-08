@@ -14,7 +14,7 @@ from app.schemas.recurring_rule import (
     RecurringRuleCreate,
     RecurringRuleRead,
 )
-from app.services.recurring import generate_for_month, upcoming_for_month
+from app.services.recurring import forget_skips, generate_for_month, upcoming_for_month
 
 router = APIRouter(prefix="/recurring-rules", tags=["recurring-rules"])
 
@@ -143,5 +143,6 @@ def delete_rule(
         .where(Transaction.recurring_rule_id == rule.id)
         .values(recurring_rule_id=None)
     )
+    forget_skips(db, rule.id)
     db.delete(rule)
     db.commit()
