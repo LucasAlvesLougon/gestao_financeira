@@ -72,11 +72,13 @@ Se `ENVIRONMENT=production` e a `SECRET_KEY` for a de desenvolvimento ou tiver m
 
 ## Deploy com Docker
 
-Na raiz do repositório:
+A imagem (`Dockerfile` na raiz) inclui o frontend: com `STATIC_DIR` definido, a API passa a ficar
+sob `/api` e o mesmo serviço entrega as telas (sem CORS). Sem `STATIC_DIR` (desenvolvimento), a API
+fica na raiz, como antes. Na raiz do repositório:
 
 ```bash
 cp .env.example .env
-# preencha SECRET_KEY, POSTGRES_PASSWORD e CORS_ORIGINS
+# preencha SECRET_KEY e POSTGRES_PASSWORD
 docker compose up --build -d
 ```
 
@@ -85,8 +87,8 @@ O contêiner aplica as migrações (`alembic upgrade head`) ao iniciar e publica
 (Caddy, Nginx ou o roteador da própria hospedagem) e defina `FORWARDED_ALLOW_IPS` com o IP
 do proxy, para o limite de login enxergar o IP real do cliente.
 
-Em hospedagens que recebem o contêiner pronto (Render, Railway, Fly.io etc.), use o
-`backend/Dockerfile` e configure as variáveis da tabela acima. A hospedagem costuma
+Em hospedagens que recebem o contêiner pronto (Railway, Render, Fly.io etc.), use o
+`Dockerfile` da raiz e configure as variáveis da tabela acima. A hospedagem costuma
 fornecer `DATABASE_URL` e `PORT`.
 
 ## Segurança: o que está e o que não está coberto
