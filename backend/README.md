@@ -70,6 +70,26 @@ começa no mês seguinte.
 Se `ENVIRONMENT=production` e a `SECRET_KEY` for a de desenvolvimento ou tiver menos de
 32 caracteres, a aplicação **recusa subir**.
 
+## Copiar os dados do banco local para o PostgreSQL
+
+`app/copiar_banco.py` leva tudo do SQLite local para o PostgreSQL (ex.: o do Railway),
+preservando IDs, valores em centavos e senhas (o login continua o mesmo).
+
+```bash
+cp financeiro.db financeiro.db.bak                      # cópia de segurança
+export DESTINO_DATABASE_URL='<DATABASE_PUBLIC_URL do Postgres>'
+uv run python -m app.copiar_banco --dry-run             # só confere
+uv run python -m app.copiar_banco                       # copia
+```
+
+- Use a URL **pública** do Postgres (no Railway: serviço do Postgres → Variables →
+  `DATABASE_PUBLIC_URL`). Ela é uma senha: não a commite nem cole em chats.
+- O destino precisa estar **vazio** e com as migrações aplicadas (o deploy já faz isso).
+  Se você criou uma conta de teste lá, esvazie o banco antes.
+- Origem e destino precisam estar na mesma versão de migração.
+- É uma transação única: se algo falhar ou a conferência (contagens e soma em centavos)
+  não bater, nada é gravado. No PostgreSQL as sequências de ID são reajustadas.
+
 ## Deploy com Docker
 
 A imagem (`Dockerfile` na raiz) inclui o frontend: com `STATIC_DIR` definido, a API passa a ficar
