@@ -14,13 +14,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Excluir um lançamento gerado por recorrente não impede que seja recriado ao abrir o app (falta "pular ocorrência")
 - [ ] Estudo de caso do portfólio (`context.md` §5)
 - [ ] Tag de versão (ex.: `v1.0.0`) e limpeza das branches de feature já mescladas
 
 ### Em Andamento
 
 ### Concluído
+- [x] Excluir um lançamento gerado por recorrente não o recria mais (tabela `skipped_occurrences`, ADR-010; 137 testes no backend)
 - [x] Produção: `ALLOW_REGISTRATION=false` aplicado, TCP Proxy do Postgres removido, saldo/extrato/dívidas conferidos e despesa nova lançada com sucesso (sequências de ID ok) — confirmado pelo usuário em 2026-12-08
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
 - [x] Stack do backend e setup (FastAPI, SQLAlchemy, Alembic, pytest, uv)
@@ -82,6 +82,14 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Data:** 2026-12-07
 * **Decisão:** Tabela `debts` (total, já pago antes, início, prazo opcional). Cada pagamento é uma despesa com `transactions.debt_id`, em vez de uma tabela de pagamentos separada. Categoria "Dívidas" criada sob demanda. Parcela sugerida = teto(restante ÷ meses até o prazo), descontando o mês atual se a parcela dele já foi paga.
 * **Consequência:** Uma única fonte de verdade: editar ou excluir o lançamento atualiza a dívida, e o pagamento aparece no saldo e nos relatórios. Sem cálculo de juros (o usuário ajusta o total).
+
+---
+
+### [ADR-010] Ocorrências dispensadas de recorrentes
+* **Data:** 2026-12-08
+* **Contexto:** Excluir um lançamento já gerado por uma regra recorrente fazia a geração automática recriá-lo ao abrir o app.
+* **Decisão:** Tabela `skipped_occurrences` (regra, data, usuário; única por regra+data). Excluir um lançamento com `recurring_rule_id` (individual ou em lote) registra a dispensa; a geração e o "a vencer" ignoram essas datas. Excluir a regra apaga as dispensas dela.
+* **Consequência:** A exclusão vale só para aquele mês; os próximos continuam sendo gerados. Não há tela para desfazer uma dispensa (recriar à mão o lançamento resolve). Mudar a data de um lançamento gerado ainda deixa a data original livre para ser regerada (caso não tratado).
 
 ---
 
@@ -185,5 +193,4 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * `.sr-only` (position: absolute) dentro de um contêiner com `overflow` só é cortado se o contêiner tiver `position`; tabelas ignoram `width: 1px`. Ambos alargavam a página no celular.
 * Itens de grid têm `min-width: auto`: uma tabela larga estica o card inteiro; usar `min-width: 0` nos filhos.
 * Nunca aplicar `display: flex` numa `<td>`: ela deixa de ser célula. Alinhar o conteúdo com um `div` interno.
-* Excluir um lançamento gerado por recorrente (de data já vencida) não impede que a geração automática o recrie ao abrir o app (pendente).
 * Railway: variáveis do painel só valem depois de **Apply changes/Deploy**; criadas no serviço errado, em outro ambiente ou como variável compartilhada não vinculada, o app não as recebe (o contêiner subiu com 39 variáveis, só as da imagem). Um 502 com o contêiner em loop de reinício é sintoma disso, não de porta errada.

@@ -12,6 +12,7 @@ from app.models.enums import TransactionType
 from app.routers.accounts import get_owned_account
 from app.routers.categories import get_owned_category
 from app.schemas.recurring_rule import RecurringRuleCreate
+from app.services.recurring import skip_occurrence
 from app.schemas.transaction import (
     BulkResult,
     BulkSelection,
@@ -76,6 +77,7 @@ def bulk_delete(
 ):
     transactions = get_owned_transactions(db, data.ids, user)
     for transaction in transactions:
+        skip_occurrence(db, transaction)
         db.delete(transaction)
     db.commit()
     return BulkResult(affected=len(transactions))
@@ -176,5 +178,6 @@ def delete_transaction(
     user: User = Depends(get_current_user),
 ):
     transaction = get_owned_transaction(db, transaction_id, user)
+    skip_occurrence(db, transaction)
     db.delete(transaction)
     db.commit()
