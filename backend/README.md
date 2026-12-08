@@ -21,7 +21,7 @@ uv run uvicorn app.main:app --reload
 
 | Área | Rotas |
 |---|---|
-| Autenticação | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Autenticação | `POST /auth/register` (bloqueável por `ALLOW_REGISTRATION`), `POST /auth/login`, `GET /auth/me`, `GET /auth/config` (público: se o cadastro está aberto) |
 | Contas | `/accounts` (CRUD) |
 | Categorias | `/categories` (CRUD; cada usuário recebe um conjunto padrão no cadastro) |
 | Transações | `/transactions` (CRUD; filtros `start` e `end`), `POST /transactions/bulk-delete`, `PATCH /transactions/bulk` |
@@ -64,6 +64,7 @@ começa no mês seguinte.
 | `DATABASE_URL` | `sqlite:///./financeiro.db` | Aceita `postgres://` e `postgresql://` (o driver é ajustado sozinho) |
 | `CORS_ORIGINS` | localhost (dev) / vazio (prod) | Origens do frontend separadas por vírgula |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Validade do token |
+| `ALLOW_REGISTRATION` | `true` | Com `false`, `POST /auth/register` responde `403` e a tela esconde o cadastro (use em app pessoal publicado) |
 | `LOGIN_MAX_ATTEMPTS` | `5` | Falhas de login permitidas por IP + e-mail na janela |
 | `LOGIN_WINDOW_SECONDS` | `900` | Janela do limite de login (15 min) |
 

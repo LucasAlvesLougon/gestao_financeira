@@ -3,6 +3,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import config
 from app.database import get_db
 from app.models import User
 from app.ratelimit import login_limiter
@@ -15,8 +16,19 @@ from app.dependencies import get_current_user
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+@router.get("/config")
+def auth_config():
+    """Informação pública para a tela de login saber se mostra o cadastro."""
+    return {"registration_open": config.ALLOW_REGISTRATION}
+
+
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def register(data: UserCreate, db: Session = Depends(get_db)):
+    if not config.ALLOW_REGISTRATION:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="O cadastro de novas contas está desativado.",
+        )
 
     existing = db.scalar(select(User).where(User.email == data.email))
     if existing:

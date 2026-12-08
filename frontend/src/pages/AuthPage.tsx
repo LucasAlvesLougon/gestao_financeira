@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth-context'
-import { ApiError } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 
 const MIN_PASSWORD_LENGTH = 8 // mesma regra do backend
 
@@ -13,6 +13,30 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const isRegister = mode === 'register'
+  // Só esconde o cadastro quando o servidor diz que está fechado; se a consulta falhar,
+  // mantém como antes (a recusa de verdade é do backend, que responde 403).
+  const [registrationOpen, setRegistrationOpen] = useState(true)
+
+  useEffect(() => {
+    api
+      .authConfig()
+      .then((cfg) => setRegistrationOpen(cfg.registration_open))
+      .catch(() => {})
+  }, [])
+
+  if (isRegister && !registrationOpen) {
+    return (
+      <main className="auth">
+        <div className="card auth-card">
+          <h1>Cadastro desativado</h1>
+          <p className="muted">Este app é de uso pessoal e não aceita novas contas.</p>
+          <p className="muted center">
+            <Link to="/login">Entrar</Link>
+          </p>
+        </div>
+      </main>
+    )
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -76,11 +100,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <>
               Já tem conta? <Link to="/login">Entrar</Link>
             </>
-          ) : (
+          ) : registrationOpen ? (
             <>
               Ainda não tem conta? <Link to="/register">Cadastre-se</Link>
             </>
-          )}
+          ) : null}
         </p>
       </form>
     </main>

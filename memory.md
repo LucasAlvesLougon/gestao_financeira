@@ -14,8 +14,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Teste de ponta a ponta na URL pública (cadastro, login, lançamento, recarregar rota interna)
+- [ ] No Railway: definir `ALLOW_REGISTRATION=false` no serviço do app (depois do merge na `main`)
+- [ ] No Railway: remover o TCP Proxy do Postgres (ligado só para a cópia dos dados) e avaliar trocar a senha do banco
 - [ ] Backup do banco (configurar o do provedor ou `pg_dump` agendado)
+- [ ] Conferir na URL pública que saldo, extrato e dívidas batem com o banco local, e lançar uma despesa nova (valida as sequências de ID)
 
 ### Em Andamento
 
@@ -34,6 +36,8 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Importação de extrato CSV (fatura e conta Nubank, genérico) com prévia e deduplicação
 - [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
+- [x] Dados do SQLite local copiados para o PostgreSQL do Railway (`python -m app.copiar_banco`)
+- [x] Bloqueio de novos cadastros (`ALLOW_REGISTRATION`)
 - [x] Deploy em serviço único no Railway (Dockerfile multi-estágio, ADR-007); migração rodou no PostgreSQL real e `/api/health/ready` respondeu
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
 - [x] Testes de isolamento entre usuários e de cálculos financeiros (133 testes no backend, 27 no frontend)
@@ -79,6 +83,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ---
 
+### [ADR-008] Cadastro de novas contas desativável
+* **Data:** 2026-12-07
+* **Decisão:** Variável `ALLOW_REGISTRATION` (padrão `true`). Com `false`, o backend recusa o cadastro com 403 (a regra é do servidor; a tela só esconde o link, e um erro na consulta de `/auth/config` mantém o comportamento antigo).
+* **Consequência:** Um app pessoal publicado não vira cadastro aberto ao público. Para criar outra conta, é preciso religar a variável temporariamente.
+
+---
+
 ### [ADR-007] Deploy em serviço único (frontend servido pela API)
 * **Data:** 2026-12-07
 * **Decisão:** Um `Dockerfile` multi-estágio na raiz constrói o frontend (Node) e o copia para a imagem Python. Com `STATIC_DIR` definido, `app/web.py` monta a API em `/api` e serve os estáticos com fallback para `index.html` (React Router). Alvo de hospedagem: Railway + PostgreSQL do próprio Railway.
@@ -87,6 +98,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ---
 
 ## 4. Histórico de Sessões e Marcos Concluídos
+
+### [2026-12-07] — Migração dos dados e bloqueio de cadastro
+* `backend/app/copiar_banco.py` copia o SQLite local para o PostgreSQL (IDs preservados, transação única, exige destino vazio e mesma versão de migração, confere contagens e soma em centavos, reajusta as sequências). A cópia para o Railway funcionou. Para rodar do computador é preciso a `DATABASE_PUBLIC_URL` (proxy TCP do Postgres ligado); o endereço `.railway.internal` só resolve dentro do Railway. A URL traz a senha: nunca é impressa.
+* ADR-008: `ALLOW_REGISTRATION=false` desliga `POST /auth/register` (403) e a tela esconde o cadastro (`GET /auth/config`, público). Padrão `true`, então dev e testes não mudam. Login segue funcionando.
 
 ### [2026-12-07] — Deploy no Railway
 * ADR-007: serviço único (frontend servido pela API sob `/api`), `Dockerfile` na raiz, `app/web.py`. Publicado no Railway com PostgreSQL do próprio Railway; a migração inicial rodou no PostgreSQL real (resolve a pendência de testar o banco real). O `docker build` local continua sem teste (sem Docker no ambiente do agente), mas o build do Railway funcionou.
