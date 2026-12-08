@@ -137,6 +137,29 @@ def copiar(origem: Engine, destino: Engine) -> dict[str, int]:
     return contagens
 
 
+def url_invalida(url: str) -> str | None:
+    """Explica por que a URL não serve, sem repeti-la (ela traz a senha)."""
+    url = url.strip()
+    if not url:
+        return "está vazia."
+    if "<" in url or ">" in url or "${{" in url:
+        return (
+            "parece um texto de exemplo ou uma referência do Railway (`<...>` ou `${{...}}`). "
+            "Cole o valor real, que começa com postgresql://"
+        )
+    try:
+        make_url(normalize_database_url(url))
+    except Exception:
+        return (
+            "não foi possível interpretá-la. O formato é "
+            "postgresql://usuario:senha@servidor:porta/banco, sem espaços nem aspas dentro "
+            "do valor (se a senha tiver @, / ou #, ela precisa estar codificada)."
+        )
+    if make_url(normalize_database_url(url)).get_backend_name() not in {"sqlite", "postgresql"}:
+        return "só SQLite e PostgreSQL são aceitos."
+    return None
+
+
 def _engine(url: str) -> Engine:
     return create_engine(normalize_database_url(url), pool_pre_ping=True)
 
@@ -151,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="só confere, não grava nada")
     args = ap.parse_args(argv)
 
-    destino_url = os.environ.get("DESTINO_DATABASE_URL")
+    destino_url = (os.environ.get("DESTINO_DATABASE_URL") or "").strip()
     if not destino_url:
         print("Defina DESTINO_DATABASE_URL (a URL pública do PostgreSQL de destino).", file=sys.stderr)
         return 2
@@ -159,6 +182,13 @@ def main(argv: list[str] | None = None) -> int:
         arquivo = make_url(args.origem).database
         if arquivo and not os.path.exists(arquivo):
             print(f"Arquivo de origem não encontrado: {arquivo}", file=sys.stderr)
+            return 2
+
+    for rotulo, url in (("origem", args.origem), ("DESTINO_DATABASE_URL", destino_url)):
+        erro = url_invalida(url)
+        if erro:
+            # Nunca imprime o valor: a URL contém a senha do banco.
+            print(f"A URL de {rotulo} não é válida: {erro}", file=sys.stderr)
             return 2
 
     origem, destino = _engine(args.origem), _engine(destino_url)

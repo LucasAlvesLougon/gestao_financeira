@@ -100,3 +100,21 @@ def test_main_nao_imprime_a_url_de_destino(bancos, tmp_path, monkeypatch, capsys
     assert main(["--origem", f"sqlite:///{tmp_path / 'o.db'}", "--dry-run"]) == 0
     saida = capsys.readouterr().out
     assert "Simulação concluída" in saida and "transactions" in saida
+
+
+@pytest.mark.parametrize(
+    "valor",
+    ["<DATABASE_PUBLIC_URL do Postgres>", "${{Postgres.DATABASE_PUBLIC_URL}}", "isso nao e url", "mysql://u:p@h/db"],
+)
+def test_main_recusa_url_de_destino_invalida_sem_vazar(valor, monkeypatch, capsys):
+    monkeypatch.setenv("DESTINO_DATABASE_URL", valor)
+    assert main(["--origem", "sqlite:///./financeiro.db"]) == 2
+    erro = capsys.readouterr().err
+    assert "não é válida" in erro
+    assert valor not in erro
+
+
+def test_main_url_vazia_pede_a_variavel(monkeypatch, capsys):
+    monkeypatch.setenv("DESTINO_DATABASE_URL", "   ")
+    assert main([]) == 2
+    assert "DESTINO_DATABASE_URL" in capsys.readouterr().err
