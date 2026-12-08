@@ -1,14 +1,15 @@
 from app.models import Category
 from app.models.enums import TransactionType
 
+# Cores do sistema de design Obsidiana (tokens cat-*, income e expense).
 DEFAULT_CATEGORIES = [
-    ("Salário", TransactionType.INCOME, "#2E7D32"),
+    ("Salário", TransactionType.INCOME, "#4FD1A1"),
     # Estornos, reembolsos e outras entradas que não são salário.
-    ("Outras receitas", TransactionType.INCOME, "#00897B"),
-    ("Alimentação", TransactionType.EXPENSE, "#EF6C00"),
-    ("Moradia", TransactionType.EXPENSE, "#1565C0"),
-    ("Transporte", TransactionType.EXPENSE, "#6A1B9A"),
-    ("Lazer", TransactionType.EXPENSE, "#C2185B"),
+    ("Outras receitas", TransactionType.INCOME, "#2FA37F"),
+    ("Alimentação", TransactionType.EXPENSE, "#6FB3FF"),
+    ("Moradia", TransactionType.EXPENSE, "#D9B26A"),
+    ("Transporte", TransactionType.EXPENSE, "#BFAE96"),
+    ("Lazer", TransactionType.EXPENSE, "#FF7A6B"),
 ]
 
 def build_default_categories(user_id: int) -> list[Category]:
