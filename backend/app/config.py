@@ -14,13 +14,44 @@ def normalize_database_url(url: str) -> str:
     return url
 
 
-def validate_secret_key(secret: str, production: bool) -> str:
-    """Em produção a chave do JWT precisa ser própria, longa e não pode ser a de dev."""
-    if production and (secret == DEV_SECRET_KEY or len(secret) < MIN_SECRET_KEY_LENGTH):
+def diagnose_secret_key(secret: str | None) -> str | None:
+    """Explica por que a chave não serve (sem nunca revelar o valor); None se estiver ok."""
+    if secret is None:
+        return "a variável SECRET_KEY não chegou ao processo (ausente neste serviço)"
+    if secret == "":
+        return "a variável SECRET_KEY existe, mas está vazia"
+    if secret == DEV_SECRET_KEY:
+        return "o valor é a chave de desenvolvimento"
+    if len(secret) < MIN_SECRET_KEY_LENGTH:
+        return (
+            f"o valor tem {len(secret)} caracteres (mínimo {MIN_SECRET_KEY_LENGTH})"
+            + _formatting_hint(secret)
+        )
+    return None
+
+
+def _formatting_hint(secret: str) -> str:
+    hints = []
+    if secret != secret.strip():
+        hints.append("há espaços ou quebra de linha nas pontas")
+    if secret[:1] in "\"'" or secret[-1:] in "\"'":
+        hints.append("há aspas nas pontas; cole só o valor, sem aspas")
+    return f" ({'; '.join(hints)})" if hints else ""
+
+
+def validate_secret_key(secret: str | None, production: bool) -> str:
+    """Em produção a chave do JWT precisa ser própria, longa e não pode ser a de dev.
+
+    `secret=None` significa que a variável de ambiente não existe.
+    """
+    if not production:
+        return DEV_SECRET_KEY if secret is None else secret
+    problem = diagnose_secret_key(secret)
+    if problem:
         raise RuntimeError(
-            "SECRET_KEY inválida para produção: defina uma chave aleatória com pelo menos "
-            f"{MIN_SECRET_KEY_LENGTH} caracteres (ex.: python -c 'import secrets; "
-            "print(secrets.token_hex(32))')."
+            f"SECRET_KEY inválida para produção: {problem}. Defina, no serviço do app, uma "
+            f"chave aleatória com pelo menos {MIN_SECRET_KEY_LENGTH} caracteres (ex.: python -c "
+            "'import secrets; print(secrets.token_hex(32))')."
         )
     return secret
 
@@ -32,7 +63,7 @@ def parse_origins(raw: str) -> list[str]:
 ENVIRONMENT = os.environ.get("ENVIRONMENT", "development")
 IS_PRODUCTION = ENVIRONMENT == "production"
 
-SECRET_KEY = validate_secret_key(os.environ.get("SECRET_KEY", DEV_SECRET_KEY), IS_PRODUCTION)
+SECRET_KEY = validate_secret_key(os.environ.get("SECRET_KEY"), IS_PRODUCTION)
 DATABASE_URL = normalize_database_url(
     os.environ.get("DATABASE_URL", "sqlite:///./financeiro.db")
 )
