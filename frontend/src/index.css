@@ -705,8 +705,9 @@ h2 {
   font-size: 1.25rem;
 }
 .stat-value {
-  font-size: 2rem;
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
   line-height: 1.15;
+  white-space: nowrap;
 }
 .stat > span,
 .stat > .muted {
