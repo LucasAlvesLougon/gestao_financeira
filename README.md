@@ -163,6 +163,7 @@ Variáveis de ambiente do backend:
 | `DATABASE_URL` | `sqlite:///./financeiro.db` | Aceita `postgres://` e `postgresql://` (o driver é ajustado sozinho) |
 | `CORS_ORIGINS` | localhost (dev) / vazio (prod) | Origens do frontend, separadas por vírgula |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Validade do token |
+| `ALLOW_REGISTRATION` | `true` | Com `false`, novas contas não podem ser criadas (recomendado em uso pessoal) |
 | `LOGIN_MAX_ATTEMPTS` | `5` | Falhas de login permitidas por IP + e-mail na janela |
 | `LOGIN_WINDOW_SECONDS` | `900` | Janela do limite de login (15 min) |
 
@@ -181,6 +182,7 @@ O deploy é um **serviço único**: a imagem do `Dockerfile` (na raiz) constrói
 3. No serviço do app, defina as variáveis:
    - `SECRET_KEY`: `python -c "import secrets; print(secrets.token_hex(32))"`
    - `DATABASE_URL`: referência ao banco, `${{Postgres.DATABASE_URL}}`
+   - `ALLOW_REGISTRATION`: `false` depois de criar sua conta (ou migrar seus dados), para ninguém mais se cadastrar
    - `FORWARDED_ALLOW_IPS`: `*` (o contêiner só é alcançável pelo proxy do Railway; sem isso o limite de login enxerga o IP do proxy)
 4. Em *Settings → Networking*, gere o domínio público (HTTPS já vem pronto). Healthcheck: `/api/health/ready`.
 

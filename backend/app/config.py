@@ -95,6 +95,12 @@ CORS_ORIGINS = parse_origins(
     )
 )
 
+# Com ALLOW_REGISTRATION=false o cadastro de novas contas fica desligado (app de uso pessoal
+# publicado na internet: sem isso, qualquer pessoa com a URL cria uma conta).
+ALLOW_REGISTRATION = os.environ.get("ALLOW_REGISTRATION", "true").strip().lower() not in {
+    "0", "false", "no", "nao", "não", "off",
+}
+
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 LOGIN_MAX_ATTEMPTS = int(os.environ.get("LOGIN_MAX_ATTEMPTS", "5"))
 LOGIN_WINDOW_SECONDS = int(os.environ.get("LOGIN_WINDOW_SECONDS", "900"))

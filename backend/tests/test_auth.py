@@ -95,3 +95,34 @@ def test_me_with_invalid_token(client):
     response = client.get("/auth/me", headers={"Authorization": "Bearer lixo"})
 
     assert response.status_code == 401
+
+def test_cadastro_desativado_responde_403_e_nao_cria_usuario(client, monkeypatch):
+    monkeypatch.setattr("app.config.ALLOW_REGISTRATION", False)
+
+    response = client.post(
+        "/auth/register",
+        json={"email": "intruso@example.com", "password": "segredo123"},
+    )
+
+    assert response.status_code == 403
+    login = client.post(
+        "/auth/login", data={"username": "intruso@example.com", "password": "segredo123"}
+    )
+    assert login.status_code == 401  # a conta não foi criada
+
+
+def test_login_continua_funcionando_com_cadastro_desativado(client, monkeypatch):
+    client.post("/auth/register", json={"email": "dono@example.com", "password": "segredo123"})
+    monkeypatch.setattr("app.config.ALLOW_REGISTRATION", False)
+
+    response = client.post(
+        "/auth/login", data={"username": "dono@example.com", "password": "segredo123"}
+    )
+
+    assert response.status_code == 200
+
+
+def test_config_publica_informa_se_o_cadastro_esta_aberto(client, monkeypatch):
+    assert client.get("/auth/config").json() == {"registration_open": True}
+    monkeypatch.setattr("app.config.ALLOW_REGISTRATION", False)
+    assert client.get("/auth/config").json() == {"registration_open": False}

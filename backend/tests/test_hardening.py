@@ -180,3 +180,20 @@ def test_ambiente_lista_nomes_parecidos_sem_vazar_valores():
     assert "valor-super-secreto" not in texto
     assert "serviço da hospedagem: app" in texto
     assert "total de variáveis visíveis: 3" in texto
+
+
+@pytest.mark.parametrize("valor, esperado", [(None, True), ("true", True), ("false", False), (" FALSE ", False), ("0", False)])
+def test_allow_registration_le_a_variavel_de_ambiente(valor, esperado, monkeypatch):
+    import importlib
+
+    import app.config as config
+
+    if valor is None:
+        monkeypatch.delenv("ALLOW_REGISTRATION", raising=False)
+    else:
+        monkeypatch.setenv("ALLOW_REGISTRATION", valor)
+    try:
+        assert importlib.reload(config).ALLOW_REGISTRATION is esperado
+    finally:
+        monkeypatch.delenv("ALLOW_REGISTRATION", raising=False)
+        importlib.reload(config)
