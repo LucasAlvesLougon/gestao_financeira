@@ -1,10 +1,10 @@
 import datetime as dt
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import RecurringRule, Transaction
+from app.models import RecurringRule, SkippedOccurrence, Transaction
 from app.services.reports import month_range
 
 
@@ -40,6 +40,16 @@ def pending_occurrences(
         ).all()
     )
 
+    skipped = set(
+        db.execute(
+            select(SkippedOccurrence.recurring_rule_id, SkippedOccurrence.date).where(
+                SkippedOccurrence.user_id == user_id,
+                SkippedOccurrence.date >= first_day,
+                SkippedOccurrence.date <= last_day,
+            )
+        ).all()
+    )
+
     pending = []
     for rule in rules:
         when = occurrence_date(rule, year, month)
@@ -47,10 +57,38 @@ def pending_occurrences(
             continue
         if rule.end_date is not None and when > rule.end_date:
             continue
-        if (rule.id, when) in existing:
+        if (rule.id, when) in existing or (rule.id, when) in skipped:
             continue
         pending.append((rule, when))
     return sorted(pending, key=lambda item: (item[1], item[0].id))
+
+
+def skip_occurrence(db: Session, transaction: Transaction) -> None:
+    """Chamar antes de excluir um lançamento: se veio de uma regra recorrente,
+    a ocorrência é dispensada e não será recriada. Não faz commit."""
+    if transaction.recurring_rule_id is None:
+        return
+    already = db.scalar(
+        select(SkippedOccurrence.id).where(
+            SkippedOccurrence.recurring_rule_id == transaction.recurring_rule_id,
+            SkippedOccurrence.date == transaction.date,
+        )
+    )
+    if already is None:
+        db.add(
+            SkippedOccurrence(
+                recurring_rule_id=transaction.recurring_rule_id,
+                date=transaction.date,
+                user_id=transaction.user_id,
+            )
+        )
+
+
+def forget_skips(db: Session, rule_id: int) -> None:
+    """Remove as dispensas de uma regra que está sendo excluída. Não faz commit."""
+    db.execute(
+        delete(SkippedOccurrence).where(SkippedOccurrence.recurring_rule_id == rule_id)
+    )
 
 
 def generate_for_month(
