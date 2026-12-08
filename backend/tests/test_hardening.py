@@ -169,3 +169,14 @@ def test_mensagem_de_chave_invalida_diz_o_motivo_sem_vazar_o_valor(valor, trecho
 
 def test_sem_variavel_em_desenvolvimento_usa_a_chave_de_dev():
     assert validate_secret_key(None, production=False) == DEV_SECRET_KEY
+
+
+def test_ambiente_lista_nomes_parecidos_sem_vazar_valores():
+    from app.config import describe_environment
+
+    env = {"SECRET_KEY ": "valor-super-secreto", "OUTRA": "x", "RAILWAY_SERVICE_NAME": "app"}
+    texto = describe_environment(env)
+    assert "'SECRET_KEY '" in texto  # o espaço no fim do nome fica visível
+    assert "valor-super-secreto" not in texto
+    assert "serviço da hospedagem: app" in texto
+    assert "total de variáveis visíveis: 3" in texto
