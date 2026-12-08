@@ -73,7 +73,8 @@ Aplicação web para controlar receitas, despesas, contas e dívidas, pensada pa
 
 | Item | Tecnologia |
 |---|---|
-| Contêineres | Docker (`backend/Dockerfile`) e Docker Compose (API + PostgreSQL) |
+| Contêineres | Docker multi-estágio (`Dockerfile` na raiz: build Node + API Python) e Docker Compose (app + PostgreSQL) |
+| Hospedagem | Serviço único (alvo: Railway com PostgreSQL gerenciado) |
 | Versionamento | Git Flow simplificado (`main`, `develop`, `feature/*`, `hotfix/*`) e Conventional Commits |
 
 ---
@@ -93,7 +94,6 @@ gestao_financeira/
 │   │   └── ratelimit.py    # Limite de tentativas de login
 │   ├── migrations/         # Migrações Alembic
 │   ├── tests/              # Testes (isolamento entre usuários, cálculos, importação...)
-│   ├── Dockerfile
 │   └── README.md           # Detalhes da API, endpoints e segurança
 ├── frontend/               # SPA React
 │   ├── src/
@@ -101,7 +101,8 @@ gestao_financeira/
 │   │   ├── components/     # Formulário rápido, gráficos, ações em lote...
 │   │   └── lib/            # money.ts (centavos), dates.ts, api.ts, queries.ts
 │   └── README.md           # Detalhes do frontend
-├── docker-compose.yml      # API + PostgreSQL
+├── Dockerfile              # Imagem única: frontend + API
+├── docker-compose.yml      # App + PostgreSQL
 ├── .env.example            # Variáveis de ambiente para o deploy
 ├── iniciar.sh              # Sobe backend + frontend localmente
 ├── CLAUDE.md               # Diretrizes de engenharia e Git Flow
@@ -165,19 +166,35 @@ Variáveis de ambiente do backend:
 | `LOGIN_MAX_ATTEMPTS` | `5` | Falhas de login permitidas por IP + e-mail na janela |
 | `LOGIN_WINDOW_SECONDS` | `900` | Janela do limite de login (15 min) |
 
-Frontend: `VITE_API_URL` (padrão `/api`) define o endereço público da API **no build** de produção.
+Frontend: `VITE_API_URL` (padrão `/api`) só precisa ser definido se o frontend ficar numa origem separada da API. No serviço único, `STATIC_DIR` (definido na imagem) indica onde está o build do frontend.
 
 ---
 
 ## Deploy
 
+O deploy é um **serviço único**: a imagem do `Dockerfile` (na raiz) constrói o frontend e o serve junto com a API. O navegador fala com uma origem só (a API fica em `/api`), então **não há CORS nem `VITE_API_URL`**.
+
+### Railway
+
+1. Crie um projeto a partir do repositório do GitHub; o Railway detecta o `Dockerfile` da raiz.
+2. Adicione o plugin **PostgreSQL** ao projeto.
+3. No serviço do app, defina as variáveis:
+   - `SECRET_KEY`: `python -c "import secrets; print(secrets.token_hex(32))"`
+   - `DATABASE_URL`: referência ao banco, `${{Postgres.DATABASE_URL}}`
+   - `FORWARDED_ALLOW_IPS`: `*` (o contêiner só é alcançável pelo proxy do Railway; sem isso o limite de login enxerga o IP do proxy)
+4. Em *Settings → Networking*, gere o domínio público (HTTPS já vem pronto). Healthcheck: `/api/health/ready`.
+
+O Railway fornece `PORT`; as migrações rodam ao iniciar. Use 1 réplica (o limite de login é em memória).
+
+### Docker Compose (qualquer servidor)
+
 ```bash
 cp .env.example .env
-# preencha SECRET_KEY, POSTGRES_PASSWORD e CORS_ORIGINS
+# preencha SECRET_KEY e POSTGRES_PASSWORD
 docker compose up --build -d
 ```
 
-O contêiner aplica as migrações ao iniciar e publica a API em `127.0.0.1:8000`. Para acesso público, coloque um proxy com **HTTPS** na frente e defina `FORWARDED_ALLOW_IPS` com o IP do proxy. Detalhes e limitações conhecidas em [`backend/README.md`](backend/README.md).
+Publica o app em `127.0.0.1:8000`; para acesso público, ponha um proxy com **HTTPS** na frente. Detalhes e limitações em [`backend/README.md`](backend/README.md).
 
 ---
 
@@ -210,7 +227,7 @@ O histórico completo está em [`memory.md`](memory.md).
 MVP funcional com importação de CSV e controle de dívidas. Pendências:
 
 - [ ] Testar Docker e PostgreSQL reais (só SQLite foi exercitado até agora)
-- [ ] Publicar o backend e o frontend com URL pública
+- [ ] Publicar o serviço com URL pública (Railway)
 
 ---
 

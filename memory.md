@@ -79,6 +79,13 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ---
 
+### [ADR-007] Deploy em serviço único (frontend servido pela API)
+* **Data:** 2026-12-07
+* **Decisão:** Um `Dockerfile` multi-estágio na raiz constrói o frontend (Node) e o copia para a imagem Python. Com `STATIC_DIR` definido, `app/web.py` monta a API em `/api` e serve os estáticos com fallback para `index.html` (React Router). Alvo de hospedagem: Railway + PostgreSQL do próprio Railway.
+* **Consequência:** Uma origem só: sem CORS, sem `VITE_API_URL`, um deploy. Sem `STATIC_DIR` (desenvolvimento e testes) nada muda. Healthcheck passou a `/api/health/ready`. Descartado: Vercel + Render + Supabase (mais peças e superfície exposta; o Supabase expõe o schema `public` por API própria, exigindo RLS).
+
+---
+
 ## 4. Histórico de Sessões e Marcos Concluídos
 
 ### [2026-12-07] — Recorrentes só na data do vencimento
