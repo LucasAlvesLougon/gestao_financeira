@@ -142,6 +142,8 @@ export const api = {
       json: { email, password },
       authenticated: false,
     }),
+  authConfig: () =>
+    request<{ registration_open: boolean }>('/auth/config', { authenticated: false }),
   me: () => request<User>('/auth/me'),
 
   // contas
