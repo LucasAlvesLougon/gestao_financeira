@@ -1,3 +1,5 @@
+import os
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -16,6 +18,7 @@ from app.routers import (
     reports,
     transactions,
 )
+from app.web import mount_frontend
 
 # Em produção a documentação interativa fica desligada: não há motivo para
 # expor o mapa completo da API ao público.
@@ -62,3 +65,8 @@ def ready(db: Session = Depends(get_db)):
             status.HTTP_503_SERVICE_UNAVAILABLE, "Banco de dados indisponível"
         )
     return {"status": "ready"}
+
+
+# Com um build do frontend em STATIC_DIR (imagem Docker), a API passa a ficar
+# sob /api e o mesmo serviço entrega as telas. Sem build, nada muda.
+app = mount_frontend(app, os.environ.get("STATIC_DIR"))
