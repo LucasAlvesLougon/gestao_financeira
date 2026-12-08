@@ -113,7 +113,7 @@ function CategoriesSection() {
   const categories = useCategories()
   const [name, setName] = useState('')
   const [type, setType] = useState<TransactionType>('expense')
-  const [color, setColor] = useState('#3b82f6')
+  const [color, setColor] = useState('#d9b26a')
   const [message, setMessage] = useState<string | null>(null)
 
   const create = useMutation({
