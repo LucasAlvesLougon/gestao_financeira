@@ -38,6 +38,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
 - [x] Dados do SQLite local copiados para o PostgreSQL do Railway (`python -m app.copiar_banco`)
 - [x] Bloqueio de novos cadastros (`ALLOW_REGISTRATION`)
+- [x] Sistema de design Obsidiana aplicado ao front (tema escuro único, dourado `#d9b26a`, Fraunces + Hanken Grotesk via Google Fonts; tokens em `frontend/src/index.css`; variáveis antigas `--bg`, `--surface`, `--primary`… mantidas e remapeadas)
 - [x] Deploy em serviço único no Railway (Dockerfile multi-estágio, ADR-007); migração rodou no PostgreSQL real e `/api/health/ready` respondeu
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
 - [x] Testes de isolamento entre usuários e de cálculos financeiros (133 testes no backend, 27 no frontend)
