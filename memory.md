@@ -7,21 +7,21 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
 * **Estado:** MVP + importação de CSV e dívidas, publicado no Railway (serviço único: frontend + API + PostgreSQL)
-* **Última Atualização:** 2026-12-07
+* **Última Atualização:** 2026-12-08
 
 ---
 
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] No Railway: definir `ALLOW_REGISTRATION=false` no serviço do app (depois do merge na `main`)
-- [ ] No Railway: remover o TCP Proxy do Postgres (ligado só para a cópia dos dados) e avaliar trocar a senha do banco
-- [ ] Backup do banco (configurar o do provedor ou `pg_dump` agendado)
-- [ ] Conferir na URL pública que saldo, extrato e dívidas batem com o banco local, e lançar uma despesa nova (valida as sequências de ID)
+- [ ] Excluir um lançamento gerado por recorrente não impede que seja recriado ao abrir o app (falta "pular ocorrência")
+- [ ] Estudo de caso do portfólio (`context.md` §5)
+- [ ] Tag de versão (ex.: `v1.0.0`) e limpeza das branches de feature já mescladas
 
 ### Em Andamento
 
 ### Concluído
+- [x] Produção: `ALLOW_REGISTRATION=false` aplicado, TCP Proxy do Postgres removido, saldo/extrato/dívidas conferidos e despesa nova lançada com sucesso (sequências de ID ok) — confirmado pelo usuário em 2026-12-08
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
 - [x] Stack do backend e setup (FastAPI, SQLAlchemy, Alembic, pytest, uv)
 - [x] Modelagem das tabelas `users`, `accounts`, `categories`, `transactions` e migração inicial
@@ -82,6 +82,14 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * **Data:** 2026-12-07
 * **Decisão:** Tabela `debts` (total, já pago antes, início, prazo opcional). Cada pagamento é uma despesa com `transactions.debt_id`, em vez de uma tabela de pagamentos separada. Categoria "Dívidas" criada sob demanda. Parcela sugerida = teto(restante ÷ meses até o prazo), descontando o mês atual se a parcela dele já foi paga.
 * **Consequência:** Uma única fonte de verdade: editar ou excluir o lançamento atualiza a dívida, e o pagamento aparece no saldo e nos relatórios. Sem cálculo de juros (o usuário ajusta o total).
+
+---
+
+### [ADR-009] Sem backup automatizado do banco
+* **Data:** 2026-12-08
+* **Contexto:** O backup nativo do Railway não existe no plano gratuito, e o app é de uso pessoal de um único usuário, sem intenção de pagar pela hospedagem.
+* **Decisão:** Não configurar backup do banco. Alternativas avaliadas e descartadas por ora: `pg_dump` manual com TCP Proxy temporário, endpoint de backup no app, e apenas o CSV de extrato.
+* **Consequência:** Risco aceito de perda de dados se o banco do Railway falhar ou for apagado. O CSV de extrato cobre só os lançamentos. Reavaliar se o uso crescer ou os dados passarem a ser críticos.
 
 ---
 
