@@ -118,3 +118,20 @@ def test_main_url_vazia_pede_a_variavel(monkeypatch, capsys):
     monkeypatch.setenv("DESTINO_DATABASE_URL", "   ")
     assert main([]) == 2
     assert "DESTINO_DATABASE_URL" in capsys.readouterr().err
+
+
+def test_main_recusa_endereco_interno_do_railway(monkeypatch, capsys):
+    url = "postgresql://u:segredo@postgres.railway.internal:5432/railway"
+    monkeypatch.setenv("DESTINO_DATABASE_URL", url)
+    assert main([]) == 2
+    erro = capsys.readouterr().err
+    assert "INTERNO" in erro and "DATABASE_PUBLIC_URL" in erro
+    assert "segredo" not in erro
+
+
+def test_main_falha_de_conexao_sem_traceback_nem_senha(monkeypatch, capsys):
+    monkeypatch.setenv("DESTINO_DATABASE_URL", "postgresql://u:segredo@host-que-nao-existe.invalid:5432/db")
+    assert main(["--origem", "sqlite:///./financeiro.db", "--dry-run"]) == 1
+    erro = capsys.readouterr().err
+    assert "não consegui conectar" in erro
+    assert "segredo" not in erro and "Traceback" not in erro

@@ -24,6 +24,7 @@ import sys
 
 from sqlalchemy import create_engine, func, inspect, select, text
 from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.exc import OperationalError
 
 from app.config import normalize_database_url
 from app.database import Base
@@ -155,8 +156,15 @@ def url_invalida(url: str) -> str | None:
             "postgresql://usuario:senha@servidor:porta/banco, sem espaços nem aspas dentro "
             "do valor (se a senha tiver @, / ou #, ela precisa estar codificada)."
         )
-    if make_url(normalize_database_url(url)).get_backend_name() not in {"sqlite", "postgresql"}:
+    parsed = make_url(normalize_database_url(url))
+    if parsed.get_backend_name() not in {"sqlite", "postgresql"}:
         return "só SQLite e PostgreSQL são aceitos."
+    if (parsed.host or "").endswith(".railway.internal"):
+        return (
+            "esse é o endereço INTERNO do Railway, que só funciona dentro da rede deles. "
+            "Do seu computador use a DATABASE_PUBLIC_URL (serviço do Postgres → Variables), "
+            "cujo servidor termina em .proxy.rlwy.net"
+        )
     return None
 
 
@@ -202,6 +210,11 @@ def main(argv: list[str] | None = None) -> int:
             contagens = copiar(origem, destino)
     except CopiaErro as erro:
         print(f"\nERRO: {erro}", file=sys.stderr)
+        return 1
+    except OperationalError as erro:
+        # Só a causa curta do driver (sem a URL, que traz a senha) e sem traceback.
+        causa = str(erro.orig).strip().splitlines()[0] if erro.orig else "falha de conexão"
+        print(f"\nERRO: não consegui conectar a um dos bancos: {causa}", file=sys.stderr)
         return 1
 
     print()
