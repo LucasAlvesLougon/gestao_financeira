@@ -14,10 +14,30 @@ def normalize_database_url(url: str) -> str:
     return url
 
 
+def describe_environment(environ) -> str:
+    """Pistas para achar uma variável no lugar errado, sem revelar nenhum valor.
+
+    Lista só os NOMES das variáveis parecidas (repr mostra espaços e caracteres
+    invisíveis) e, se houver, o ambiente e o serviço da hospedagem.
+    """
+    parecidas = sorted(
+        name for name in environ if "SECRET" in name.upper() or "KEY" in name.upper()
+    )
+    partes = [f"variáveis com SECRET/KEY no nome: {[repr(n) for n in parecidas] or 'nenhuma'}"]
+    for rotulo, nome in (("ambiente", "RAILWAY_ENVIRONMENT_NAME"), ("serviço", "RAILWAY_SERVICE_NAME")):
+        if environ.get(nome):
+            partes.append(f"{rotulo} da hospedagem: {environ[nome]}")
+    partes.append(f"total de variáveis visíveis: {len(environ)}")
+    return " [" + "; ".join(partes) + "]"
+
+
 def diagnose_secret_key(secret: str | None) -> str | None:
     """Explica por que a chave não serve (sem nunca revelar o valor); None se estiver ok."""
     if secret is None:
-        return "a variável SECRET_KEY não chegou ao processo (ausente neste serviço)"
+        return (
+            "a variável SECRET_KEY não chegou ao processo (ausente neste serviço)"
+            + describe_environment(os.environ)
+        )
     if secret == "":
         return "a variável SECRET_KEY existe, mas está vazia"
     if secret == DEV_SECRET_KEY:
