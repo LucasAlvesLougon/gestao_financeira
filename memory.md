@@ -6,7 +6,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 1. Status Geral do Projeto
 * **Fase Atual:** Fase 3 — Gestão Financeira Pessoal (2º Produto Funcional)
-* **Estado:** Desenvolvimento do backend (MVP + importação de CSV e dívidas; publicação pendente)
+* **Estado:** MVP + importação de CSV e dívidas, publicado no Railway (serviço único: frontend + API + PostgreSQL)
 * **Última Atualização:** 2026-12-07
 
 ---
@@ -14,11 +14,10 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ## 2. Backlog de Tarefas
 
 ### A Fazer (Sprint Atual / Próximos Passos)
-- [ ] Publicar o backend (escolher hospedagem, criar o banco PostgreSQL, configurar variáveis, URL pública)
-- [ ] Deploy do frontend (build com `VITE_API_URL`)
+- [ ] Teste de ponta a ponta na URL pública (cadastro, login, lançamento, recarregar rota interna)
+- [ ] Backup do banco (configurar o do provedor ou `pg_dump` agendado)
 
 ### Em Andamento
-- [ ] Testar Docker e PostgreSQL reais (não disponíveis no ambiente do agente)
 
 ### Concluído
 - [x] Estratégia e documentação base (`CLAUDE.md`, `context.md`, `memory.md`)
@@ -35,6 +34,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 - [x] Importação de extrato CSV (fatura e conta Nubank, genérico) com prévia e deduplicação
 - [x] Controle de dívidas (progresso, prazo, parcela sugerida, pagamentos como despesas)
 - [x] Tela de recorrentes (com lançamento automático do mês) e gráfico de evolução mensal (`/reports/monthly-history`)
+- [x] Deploy em serviço único no Railway (Dockerfile multi-estágio, ADR-007); migração rodou no PostgreSQL real e `/api/health/ready` respondeu
 - [x] Hardening (config por ambiente, CORS, limite de login, `/docs` fechado em produção) e Docker (testados sem Docker/PostgreSQL reais)
 - [x] Testes de isolamento entre usuários e de cálculos financeiros (133 testes no backend, 27 no frontend)
 
@@ -88,6 +88,11 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 
 ## 4. Histórico de Sessões e Marcos Concluídos
 
+### [2026-12-07] — Deploy no Railway
+* ADR-007: serviço único (frontend servido pela API sob `/api`), `Dockerfile` na raiz, `app/web.py`. Publicado no Railway com PostgreSQL do próprio Railway; a migração inicial rodou no PostgreSQL real (resolve a pendência de testar o banco real). O `docker build` local continua sem teste (sem Docker no ambiente do agente), mas o build do Railway funcionou.
+* Variáveis necessárias no serviço do app: `SECRET_KEY` (32+ caracteres), `DATABASE_URL` (`${{Postgres.DATABASE_URL}}`), `FORWARDED_ALLOW_IPS=*`.
+* A mensagem de erro da `SECRET_KEY` passou a dizer o motivo (ausente, vazia, chave de dev, curta) e, quando ausente, lista os nomes de variáveis parecidas e o ambiente/serviço da hospedagem, sem nunca mostrar valores.
+
 ### [2026-12-07] — Recorrentes só na data do vencimento
 * Bug apontado pelo usuário: a internet (todo dia 23, início em 23/12) já aparecia no Resumo no dia 07/12 e descontava do saldo total. A geração criava todas as ocorrências do mês, inclusive as futuras.
 * Correção: a geração cria só ocorrências com data <= hoje. As futuras aparecem no Resumo em "A vencer" (`GET /recurring-rules/upcoming`), com o saldo previsto do mês, sem entrar no saldo. "Hoje" virou dependência (`get_today`) para os testes fixarem a data.
@@ -124,7 +129,7 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 ### [2026-12-07] — Hardening e preparação de deploy
 * Etapa 9 (parte técnica) concluída: configuração por variáveis de ambiente (`ENVIRONMENT`, `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`); em produção a aplicação recusa subir com chave fraca. CORS restrito, `/docs` desligado em produção, `/health/ready`, limite de tentativas de login (429, em memória), `Dockerfile`, `docker-compose.yml` com PostgreSQL e `.env.example`. Documentação em `backend/README.md`. 64 testes passando.
 * Corrigido antes do deploy: as migrações criariam o tipo enum `transactiontype` três vezes no PostgreSQL (erro "type already exists"). Passou-se a `native_enum=False` (coluna VARCHAR, igual ao SQLite). SQL gerado para PostgreSQL conferido offline.
-* **Não verificado neste ambiente:** não havia Docker nem PostgreSQL; o build da imagem e a execução real no PostgreSQL ainda precisam ser testados. `pytest` e `httpx2` foram movidos para o grupo de desenvolvimento.
+* **Não verificado neste ambiente:** não havia Docker nem PostgreSQL (verificado depois, no deploy do Railway). `pytest` e `httpx2` foram movidos para o grupo de desenvolvimento.
 
 ### [2026-12-07] — Exportação CSV
 * Etapa 8 concluída: `GET /export/transactions.csv?start=&end=`. Formato pt-BR para Excel: separador `;`, vírgula decimal, datas `dd/mm/aaaa`, UTF-8 com BOM, valor com sinal (despesa negativa) calculado só com inteiros. Células de texto iniciadas por `=`, `+`, `-` ou `@` recebem um `'` na frente (proteção contra injeção de fórmula em planilhas). As linhas são lidas antes de iniciar o streaming, porque a sessão do banco fecha ao fim da rota. 51 testes passando.
@@ -156,3 +161,4 @@ Este documento é incremental e serve como diário de bordo para registrar o pro
 * Itens de grid têm `min-width: auto`: uma tabela larga estica o card inteiro; usar `min-width: 0` nos filhos.
 * Nunca aplicar `display: flex` numa `<td>`: ela deixa de ser célula. Alinhar o conteúdo com um `div` interno.
 * Excluir um lançamento gerado por recorrente (de data já vencida) não impede que a geração automática o recrie ao abrir o app (pendente).
+* Railway: variáveis do painel só valem depois de **Apply changes/Deploy**; criadas no serviço errado, em outro ambiente ou como variável compartilhada não vinculada, o app não as recebe (o contêiner subiu com 39 variáveis, só as da imagem). Um 502 com o contêiner em loop de reinício é sintoma disso, não de porta errada.
